@@ -3537,7 +3537,7 @@ LP.CharacterAdded:Connect(function()
 end)
 pcall(function() local p=safeParent() local g=p and p:FindFirstChild("wx_toast") if g then g:Destroy() end end)
 print("[wx] 加载完成")
---====== LLL 启动动画：动画跑完才显示 wx 的图标和面板 ======
+--====== LLL 启动动画：无限递进太空站 v3（点“访问”/出错/跳过 才显示 wx 图标和面板） ======
 ;(function()
 local env=(getgenv and getgenv()) or _G
 if env.WX_BOOTING then
@@ -3547,28 +3547,36 @@ end
 env.WX_BOOTING=true
 print("[ZEN-NIN] 动画启动")
 
+local RS=game:GetService("RunService")
 local TS=game:GetService("TweenService")
 local plr=game:GetService("Players").LocalPlayer
 local PG=plr:WaitForChild("PlayerGui")
 local CG=game:GetService("CoreGui")
-local C={dark=Color3.fromRGB(5,7,13),light=Color3.fromRGB(236,232,224),ink=Color3.fromRGB(17,17,17),
-white=Color3.fromRGB(255,255,255),orange=Color3.fromRGB(200,116,58),gray=Color3.fromRGB(138,135,128),red=Color3.fromRGB(176,84,72)}
-local A=Vector2.new(.5,.5)
-local F=Enum.Font
+local MAX=1000
+local SPEED=0.9
+local rnd=Random.new()
+local pi,sin,cos,abs,floor,max,min=math.pi,math.sin,math.cos,math.abs,math.floor,math.max,math.min
+local A,WHITE=Vector2.new(.5,.5),Color3.new(1,1,1)
+local DARKC,LIGHTC=Color3.fromRGB(74,120,200),Color3.fromRGB(191,216,255)
+local function clamp(x,a,b) return max(a,min(b,x)) end
 
 local gui=Instance.new("ScreenGui")
 gui.Name="LLLBoot" gui.IgnoreGuiInset=true gui.ResetOnSpawn=false gui.DisplayOrder=999
+gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 if not pcall(function() gui.Parent=CG end) then gui.Parent=PG end
 _G.LLLBOOT=gui
 
 -- ===== 动画期间把 wx 全部藏起来，结束后再放出 =====
 local hidden={}
 local showOthers
+local conn
 local function kill()
-	if not gui then return end
-	local g=gui gui=nil
-	pcall(function() g:Destroy() end)
-	if _G.LLLBOOT==g then _G.LLLBOOT=nil end
+	if conn then pcall(function() conn:Disconnect() end) conn=nil end
+	if gui then
+		local g=gui gui=nil
+		pcall(function() g:Destroy() end)
+		if _G.LLLBOOT==g then _G.LLLBOOT=nil end
+	end
 	_G.WX_BOOTING=nil
 	if showOthers then pcall(showOthers) end
 end
@@ -3592,182 +3600,196 @@ local function new(cls,p,par)
 	for k,v in pairs(p) do o[k]=v end
 	o.Parent=par return o
 end
-local function tw(o,t,g,st)
-	local x=TS:Create(o,TweenInfo.new(t,st or Enum.EasingStyle.Quad,Enum.EasingDirection.Out),g) x:Play() return x
-end
-local function later(d,f) task.delay(d,function() pcall(f) end) end
-local function run(f) task.spawn(function()
-	local ok,e=pcall(f) if not ok then warn("[ZEN-NIN动画]"..tostring(e)) kill() end end) end
 
-local root=new("Frame",{Size=UDim2.fromScale(1,1),BackgroundColor3=C.dark},gui)
-local stage
-local function txt(par,text,x,y,size,font,col,alpha,ax,d)
-	local al=Enum.TextXAlignment.Center
-	if ax==0 then al=Enum.TextXAlignment.Left elseif ax==1 then al=Enum.TextXAlignment.Right end
-	local l=new("TextLabel",{AnchorPoint=Vector2.new(ax or .5,.5),Position=UDim2.fromScale(x,y),
-	Size=UDim2.new(.6,0,0,size+10),BackgroundTransparency=1,Text=text,TextSize=size,Font=font,
-	TextColor3=col,TextTransparency=1,TextXAlignment=al},par)
-	later(d or 0,function() tw(l,.3,{TextTransparency=alpha or 0}) end)
-	return l
-end
-local hud={}
-local function H(o) table.insert(hud,o) return o end
-local function setTheme(th)
-	local c=th=="dark" and C.white or C.ink
-	for _,o in ipairs(hud) do
-		if o:IsA("TextLabel") or o:IsA("TextButton") then o.TextColor3=c else o.BackgroundColor3=c end
+-- ===== 太空站动画（出错自动 kill 并恢复面板） =====
+local ok,err=xpcall(function()
+	local bg=new("Frame",{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromHex("05070D"),ClipsDescendants=true,ZIndex=1},gui)
+	local ui=new("CanvasGroup",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ZIndex=5},gui)
+
+	-- 粒子：偶数号发光
+	local count=0
+	local function dot(p)
+	 count+=1
+	 p.f=new("Frame",{AnchorPoint=A,Visible=false},bg)
+	 new("UICorner",{CornerRadius=UDim.new(1,0)},p.f)
+	 if count%2==0 then p.g=new("UIStroke",{},p.f) p.ph=rnd:NextNumber(0,6.28) end
+	 p.sx,p.sy,p.sz=rnd:NextNumber(-7,7),rnd:NextNumber(-5,5),rnd:NextNumber(-4,4)
+	 p.d=rnd:NextNumber(0,1.2)
+	 return p
 	end
-end
-local function corner(ax,ay)
-	local x=ax==0 and .06 or .94
-	local y=ay==0 and .08 or .92
-	H(new("Frame",{AnchorPoint=Vector2.new(ax,ay),Position=UDim2.fromScale(x,y),Size=UDim2.new(.035,0,0,2),BackgroundColor3=C.white,BackgroundTransparency=.3},root))
-	H(new("Frame",{AnchorPoint=Vector2.new(ax,ay),Position=UDim2.fromScale(x,y),Size=UDim2.new(0,2,.08,0),BackgroundColor3=C.white,BackgroundTransparency=.3},root))
-end
-corner(0,0) corner(1,0) corner(0,1) corner(1,1)
-for i=1,5 do
-	local y=.28+(i-1)*.11
-	local w=i%2==1 and .012 or .02
-	H(new("Frame",{AnchorPoint=Vector2.new(0,.5),Position=UDim2.fromScale(.06,y),Size=UDim2.new(w,0,0,2),BackgroundColor3=C.white,BackgroundTransparency=.6},root))
-	H(new("Frame",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.fromScale(.94,y),Size=UDim2.new(w,0,0,2),BackgroundColor3=C.white,BackgroundTransparency=.6},root))
-end
-H(txt(root,"DEEP DIVE // 0001",.94,.07,14,F.Code,C.white,.3,1))
-H(txt(root,"LOCAL CLIENT / NO SYNC",.075,.9,13,F.Code,C.white,.4,0))
-local skip=H(new("TextButton",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.fromScale(.94,.145),
-	Size=UDim2.new(0,92,0,34),BackgroundTransparency=.8,BackgroundColor3=C.white,
-	Text="X  关闭",TextSize=15,Font=F.SourceSansBold,TextColor3=C.white,ZIndex=100},root))
-new("UICorner",{CornerRadius=UDim.new(0,6)},skip)
-skip.Activated:Connect(kill)
 
-local wipe=new("Frame",{ZIndex=50,Size=UDim2.fromScale(0,1),BackgroundColor3=C.light},root)
-local function newStage() stage=new("Frame",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ZIndex=2},root) return stage end
-local function go(fn,th)
-	local col=th=="dark" and C.dark or C.light
-	wipe.BackgroundColor3=col wipe.AnchorPoint=Vector2.new(0,0) wipe.Position=UDim2.fromScale(0,0) wipe.Size=UDim2.fromScale(0,1)
-	tw(wipe,.28,{Size=UDim2.fromScale(1,1)})
-	task.wait(.3)
-	if not gui then return end
-	if stage then stage:Destroy() end
-	root.BackgroundColor3=col setTheme(th)
-	wipe.AnchorPoint=Vector2.new(1,0) wipe.Position=UDim2.fromScale(1,0)
-	tw(wipe,.28,{Size=UDim2.fromScale(0,1)})
-	task.wait(.05)
-	fn()
-end
-local function button(par,text,cb)
-	local b=new("TextButton",{AnchorPoint=A,Position=UDim2.fromScale(.5,.9),Size=UDim2.new(.22,0,0,44),
-		BackgroundColor3=C.red,BackgroundTransparency=1,Text=text,TextSize=19,Font=F.SourceSansBold,TextColor3=C.white,TextTransparency=1},par)
-	new("UICorner",{CornerRadius=UDim.new(0,6)},b)
-	tw(b,.3,{BackgroundTransparency=0,TextTransparency=0})
-	local done=false
-	b.Activated:Connect(function()
-		if done then return end done=true
-		tw(b,.15,{BackgroundTransparency=1,TextTransparency=1})
-		run(cb)
+	local NSEG,L=11,1.2
+	local SPAN=NSEG*L
+	local segs={}
+	for i=0,NSEG-1 do
+	 local s={k=i,pts={}}
+	 for j=0,21 do s.pts[#s.pts+1]=dot({ring=true,a=j/22*2*pi,off=0}) end
+	 for h=0,1 do for j=0,9 do s.pts[#s.pts+1]=dot({a=(j+h*.5)/10*2*pi,off=h*L*.5}) end end
+	 segs[#segs+1]=s
+	end
+	local axis={}
+	for i=1,200 do axis[i]=dot({x=i*SPAN/200}) end
+	local comets={}
+	for _,o in ipairs({{3,1.7,.6,.9},{2.4,1.5,-.5,-.7},{3.4,2,1.1,.5}}) do
+	 for k=0,19 do comets[#comets+1]=dot({o=o,n=k}) end
+	end
+	local dust={}
+	local function addDust(t)
+	 local a,r=rnd:NextNumber(0,2*pi),rnd:NextNumber(1.8,6)
+	 dust[#dust+1]=dot({x=rnd:NextNumber(0,SPAN),y=r*cos(a),z=r*sin(a),born=t})
+	end
+	for i=1,50 do addDust(0) end
+
+	-- 左侧飞速代码
+	local code=new("TextLabel",{Position=UDim2.fromScale(.03,.2),Size=UDim2.fromScale(.32,.6),BackgroundTransparency=1,Text="",
+	 Font=Enum.Font.Code,TextSize=12,TextColor3=Color3.fromRGB(111,168,255),TextTransparency=.25,
+	 TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top},ui)
+	local T={"local vec_%X = matrix:invert(0x%X)","for i = 0x%X, 0x%X do sync(i) end","if core.hash ~= 0x%X%X then patch() end",
+	 "kernel.inject(\"node_%X\", 0x%X)","orbit[%d].phase += delta * %d","await uplink:handshake(%d, 0x%X)",
+	 "mov eax, 0x%X ; xor ebx, 0x%X","stream >> decrypt(key_%X) >> buf[%d]"}
+	local lines,cur,shownN={}, "", 0
+	local function nextLine() return string.format(T[rnd:NextInteger(1,#T)],rnd:NextInteger(16,4095),rnd:NextInteger(16,4095)) end
+	cur=nextLine()
+	local function typeCode(dt)
+	 shownN+=dt*220
+	 if shownN>=#cur then
+	  lines[#lines+1]=cur
+	  if #lines>14 then table.remove(lines,1) end
+	  cur,shownN=nextLine(),0
+	 end
+	 code.Text=table.concat(lines,"\n").."\n"..string.sub(cur,1,floor(shownN)).."_"
+	end
+
+	local function label(p) p.BackgroundTransparency=1 p.TextColor3=WHITE p.TextTransparency=1 return new("TextLabel",p,ui) end
+	local title=label({AnchorPoint=A,Position=UDim2.fromScale(.5,.735),Size=UDim2.fromScale(.8,.12),Text="ORBITAL STATION",Font=Enum.Font.GothamBold,TextSize=36})
+	local sub=label({AnchorPoint=A,Position=UDim2.fromScale(.5,.805),Size=UDim2.fromScale(.8,.06),Text="粒子轨道系统 // 加载完成",Font=Enum.Font.GothamMedium,TextSize=17})
+
+	-- 直角液态玻璃按钮
+	local function glass(par,text,anchor,pos,size,textSize)
+	 local h=new("CanvasGroup",{AnchorPoint=anchor,Position=pos,Size=size,BackgroundTransparency=1,ZIndex=10},par)
+	 local function layer(z,alpha)
+	  return new("Frame",{AnchorPoint=A,Position=UDim2.fromScale(.5,.5),Size=UDim2.new(1,-4,1,-4),BackgroundColor3=WHITE,BackgroundTransparency=alpha,ZIndex=z},h)
+	 end
+	 local base=layer(1,0)
+	 new("UIGradient",{Rotation=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.68),
+	  NumberSequenceKeypoint.new(.45,.9),NumberSequenceKeypoint.new(1,.78)})},base)
+	 local edge=new("UIStroke",{Color=WHITE,Thickness=1.5},base)
+	 new("UIGradient",{Rotation=55,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),
+	  NumberSequenceKeypoint.new(.5,.8),NumberSequenceKeypoint.new(1,.15)})},edge)
+	 local sheen=layer(2,0)
+	 local g=new("UIGradient",{Rotation=20,Offset=Vector2.new(-1,0),Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),
+	  NumberSequenceKeypoint.new(.4,1),NumberSequenceKeypoint.new(.5,.7),NumberSequenceKeypoint.new(.6,1),NumberSequenceKeypoint.new(1,1)})},sheen)
+	 TS:Create(g,TweenInfo.new(2.2,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1),{Offset=Vector2.new(1,0)}):Play()
+	 local b=new("TextButton",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text=text,Font=Enum.Font.GothamBold,
+	  TextSize=textSize,TextColor3=WHITE,ZIndex=3},h)
+	 return b,h
+	end
+	local btn,btnBox=glass(ui,"访 问",A,UDim2.fromScale(.5,.915),UDim2.fromScale(.22,.095),20)
+	btnBox.Visible=false btnBox.GroupTransparency=1
+	local skip=glass(gui,"SKIP >",Vector2.new(1,0),UDim2.new(.97,0,0,16),UDim2.fromOffset(94,38),14)
+	skip.Activated:Connect(kill)
+
+	local t0,closeT,shown=os.clock(),nil,false
+	btn.Activated:Connect(function() if shown and not closeT then closeT=os.clock() end end)
+
+	local nextDust=0
+	local W,H,S,t,fo,cyw,syw,ct,st,cam
+	local function draw(p,x,y,z,alpha,big,scattered)
+	 if scattered then
+	  local e=1-(1-clamp((t-p.d)/1.6,0,1))^3
+	  x,y,z=p.sx+(x-p.sx)*e,p.sy+(y-p.sy)*e,p.sz+(z-p.sz)*e
+	 end
+	 local x1,z1=x*cyw+z*syw,-x*syw+z*cyw
+	 local y2,z2=y*ct-z1*st,y*st+z1*ct
+	 local d=cam+z2
+	 local fr=p.f
+	 if d<1.5 or alpha<=0 then fr.Visible=false return end
+	 local s=7/d
+	 local px,py=W*.5+x1*s*S,H*.43-y2*s*S
+	 if px<-10 or px>W+10 or py<-10 or py>H+10 then fr.Visible=false return end
+	 local f=clamp((cam+4-d)/8,0,1)
+	 local sz=2+3.5*f+(big or 0)
+	 local col=big and WHITE or DARKC:Lerp(LIGHTC,f)
+	 local a=(0.4+0.6*f)*alpha*(1-fo)
+	 fr.Visible=true
+	 fr.Position=UDim2.fromOffset(px,py)
+	 fr.Size=UDim2.fromOffset(sz,sz)
+	 fr.BackgroundColor3=col
+	 fr.BackgroundTransparency=1-a
+	 if p.g then
+	  p.g.Color=col
+	  p.g.Thickness=sz*.9
+	  p.g.Transparency=1-a*(.22+.12*sin(t*3+p.ph))
+	 end
+	end
+
+	local function step(dt)
+	 local now=os.clock()
+	 t=now-t0
+	 fo=closeT and clamp((now-closeT)/.6,0,1) or 0
+	 if fo>=1 then kill() return end
+	 bg.BackgroundTransparency=fo ui.GroupTransparency=fo
+	 W,H=bg.AbsoluteSize.X,bg.AbsoluteSize.Y
+	 S=H*.3
+	 local yaw=-.8+.45*sin(t*.17)
+	 local tilt=.3+.15*sin(t*.23)
+	 cam=9+1.5*sin(t*.31)
+	 cyw,syw,ct,st=cos(yaw),sin(yaw),cos(tilt),sin(tilt)
+	 local travel=max(t-2,0)*SPEED
+	 local function edge(x) return clamp((SPAN/2-abs(x))/1.5,0,1) end
+
+	 for _,s in ipairs(segs) do
+	  if s.k*L-travel<-SPAN/2 then s.k+=NSEG end
+	  local k=s.k
+	  local R=(k%5==0) and 2 or .85+.55*abs(sin(k*1.7))
+	  local hr=.42+.14*sin(k*.9)
+	  local spin=t*(k%2==0 and .4 or -.4)
+	  for _,p in ipairs(s.pts) do
+	   local x=k*L-travel+p.off
+	   local r=p.ring and R or hr
+	   local a=p.a+(p.ring and spin or 0)
+	   draw(p,x,r*cos(a),r*sin(a),edge(x),nil,true)
+	  end
+	 end
+	 for _,p in ipairs(axis) do
+	  local x=(p.x-travel)%SPAN-SPAN/2
+	  draw(p,x,0,0,edge(x),1,true)
+	 end
+	 for _,p in ipairs(comets) do
+	  local o=p.o
+	  local th=o[4]*t-p.n*.15*(o[4]>0 and 1 or -1)
+	  local zz=o[2]*sin(th)
+	  draw(p,o[1]*cos(th),zz*sin(o[3]),zz*cos(o[3]),1-p.n/20,p.n==0 and 3 or nil,true)
+	 end
+	 if t>nextDust and count<MAX then
+	  nextDust=t+.2
+	  for i=1,min(4,MAX-count) do addDust(t) end
+	 end
+	 for _,p in ipairs(dust) do
+	  local x=(p.x-travel*1.4)%SPAN-SPAN/2
+	  draw(p,x,p.y,p.z,edge(x)*.7*clamp(t-p.born,0,1))
+	 end
+	 typeCode(dt)
+	 if t>7.5 and not shown then
+	  shown=true
+	  btnBox.Visible=true
+	  local ti=TweenInfo.new(.6)
+	  TS:Create(title,ti,{TextTransparency=0}):Play()
+	  TS:Create(sub,ti,{TextTransparency=.1}):Play()
+	  TS:Create(btnBox,ti,{GroupTransparency=0}):Play()
+	 end
+	end
+
+	conn=RS.RenderStepped:Connect(function(dt)
+	 local ok,err=pcall(step,dt)
+	 if not ok then warn("[OrbitBoot]",err) kill() end
 	end)
-end
-local function buildLLL(par,pos,width,col,step)
-	local box=new("Frame",{AnchorPoint=A,Position=pos,Size=UDim2.fromScale(width,1),BackgroundTransparency=1},par)
-	new("UIAspectRatioConstraint",{AspectRatio=18/7},box)
-	local list={}
-	for li=0,2 do
-		for r=0,6 do table.insert(list,{li*6.5,r}) end
-		for c=1,4 do table.insert(list,{li*6.5+c,6}) end
-	end
-	for i,p in ipairs(list) do
-		local cell=new("Frame",{Position=UDim2.fromScale(p[1]/18,p[2]/7),Size=UDim2.fromScale(.88/18,.88/7),
-			BackgroundColor3=col,BackgroundTransparency=1},box)
-		later(i*step,function() tw(cell,.2,{BackgroundTransparency=0}) end)
-	end
-end
+end, function(e) return tostring(e).."\n"..debug.traceback("",2) end)
 
-local S={}
-function S.s1()
-	local s=newStage()
-	buildLLL(s,UDim2.fromScale(.5,.36),.36,C.light,.035)
-	txt(s,"ZEN-NIN  //  CORE SYSTEM",.5,.62,14,F.Code,C.light,.35,nil,1.2)
-	local ln=new("Frame",{AnchorPoint=A,Position=UDim2.fromScale(.5,.68),Size=UDim2.new(0,0,0,2),BackgroundColor3=C.light},s)
-	later(1.3,function() tw(ln,.4,{Size=UDim2.new(.18,0,0,2)}) end)
-	txt(s,"welcome ZEN-NIN",.5,.77,26,F.GothamBold,C.light,0,nil,1.6)
-	later(2.0,function() button(s,"访 问",function() go(S.s2,"light") end) end)
+if not ok then
+	warn("[ZEN-NIN动画]"..tostring(err))
+	kill()
 end
-function S.s2()
-	local s=newStage()
-	txt(s,"本地连接已建立",.5,.13,28,F.SourceSansBold,C.ink)
-	txt(s,"LOCAL LINK ESTABLISHED",.5,.2,13,F.Code,C.ink,.4,nil,.1)
-	local function ring(d,col,th,spin)
-		local r=new("Frame",{AnchorPoint=A,Position=UDim2.fromScale(.5,.56),Size=UDim2.fromScale(0,0),BackgroundTransparency=1},s)
-		new("UICorner",{CornerRadius=UDim.new(1,0)},r)
-		new("UIAspectRatioConstraint",{},r)
-		local st=new("UIStroke",{Color=col,Thickness=th},r)
-		if spin then
-			local g=new("UIGradient",{Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),
-				NumberSequenceKeypoint.new(.6,0),NumberSequenceKeypoint.new(.601,1),NumberSequenceKeypoint.new(1,1)})},st)
-			TS:Create(g,TweenInfo.new(math.abs(spin),Enum.EasingStyle.Linear,Enum.EasingDirection.In,-1),
-				{Rotation=spin>0 and 360 or -360}):Play()
-		end
-		tw(r,.5,{Size=UDim2.fromScale(d,d)})
-	end
-	ring(.58,C.ink,2) ring(.5,C.orange,4,3) ring(.42,C.gray,2,-4)
-	for i,n in ipairs({"AUTH","LINK","SYNC"}) do
-		local y=.5+(i-1)*.06
-		txt(s,n,.47,y,12,F.Code,C.ink,0,1,.5)
-		local tr=new("Frame",{AnchorPoint=Vector2.new(0,.5),Position=UDim2.fromScale(.48,y),Size=UDim2.new(.09,0,0,3),
-			BackgroundColor3=C.ink,BackgroundTransparency=.8},s)
-		local fl=new("Frame",{Size=UDim2.fromScale(0,1),BackgroundColor3=C.orange},tr)
-		later(.5+(i-1)*.35,function() tw(fl,.3,{Size=UDim2.fromScale(1,1)}) end)
-	end
-	later(1.7,function() button(s,"访 问",function() go(S.s3,"light") end) end)
-end
-function S.s3()
-	local s=newStage()
-	txt(s,"读取本地能力",.5,.13,28,F.SourceSansBold,C.ink)
-	txt(s,"READING SKILLS / PLUGINS",.5,.2,13,F.Code,C.ink,.4,nil,.1)
-	local cols={
-		{x=.17,name="SKILLS",n=5,items={"office-docs","office-pptx","office-xlsx","disk-cleaner","sandbox-diag"}},
-		{x=.55,name="PLUGINS",n=184,items={"zen-nin-plugin-manager","zen-nin-llm","zen-nin-session","zen-nin-typeset","zen-nin-api-gateway"}}}
-	local W=.28
-	for _,c in ipairs(cols) do
-		txt(s,c.name,c.x,.3,18,F.GothamBold,C.ink,0,0,.2)
-		local num=txt(s,"0",c.x+W,.3,18,F.GothamBold,C.orange,0,1,.2)
-		local ln=new("Frame",{Position=UDim2.fromScale(c.x,.35),Size=UDim2.new(0,0,0,2),BackgroundColor3=C.ink},s)
-		tw(ln,.4,{Size=UDim2.new(W,0,0,2)})
-		local v=Instance.new("NumberValue")
-		v.Parent=gui
-		v.Changed:Connect(function(x) num.Text=tostring(math.floor(x+.5)) end)
-		later(.3,function() tw(v,1,{Value=c.n}) end)
-		for i,it in ipairs(c.items) do
-			local l=new("TextLabel",{AnchorPoint=Vector2.new(0,.5),Position=UDim2.fromScale(c.x,.42+(i-1)*.08),
-				Size=UDim2.new(W,0,0,20),BackgroundTransparency=1,Text="+ "..it,TextSize=15,Font=F.Code,
-				TextColor3=C.ink,TextXAlignment=Enum.TextXAlignment.Left,MaxVisibleGraphemes=0},s)
-			later(.3+i*.14,function() for n=1,#l.Text do l.MaxVisibleGraphemes=n task.wait(.015) end end)
-		end
-	end
-	later(1.5,function() button(s,"访 问",function() go(S.s4,"dark") end) end)
-end
-function S.s4()
-	local s=newStage()
-	txt(s,"WELCOME TO",.5,.14,16,F.Code,C.light,.3,nil,.1)
-	buildLLL(s,UDim2.fromScale(.5,.4),.3,C.light,.025)
-	txt(s,"ZEN-NIN // ACCESS READY",.5,.66,14,F.Code,C.light,.35,nil,.9)
-	later(1.3,function() button(s,"进 入",function()
-		local g=gui
-		if not g then return end
-		for _,d in ipairs(g:GetDescendants()) do
-			if d:IsA("GuiObject") then
-				pcall(function() TS:Create(d,TweenInfo.new(.35),{BackgroundTransparency=1}):Play() end)
-				if d:IsA("TextLabel") or d:IsA("TextButton") then
-					pcall(function() TS:Create(d,TweenInfo.new(.35),{TextTransparency=1}):Play() end)
-				end
-			end
-		end
-		task.wait(.45)
-		kill()   -- kill 内部会把 wx 的 ScreenGui 全部 Enabled=true，图标和面板这时才出来
-	end) end)
-end
-
-setTheme("dark")
-run(S.s1)
 end)()
 local IG=Instance.new("ScreenGui")
 IG.Name="wx_int" IG.IgnoreGuiInset=true IG.ResetOnSpawn=false IG.DisplayOrder=3
@@ -5487,16 +5509,5 @@ end)()
 end)()
 --====== 灵魂出窍驱动结束 ======
 --====== 隐身驱动结束 ======
--- [boot-clean] 启动动画的全屏 GUI 必须清干净：它 DisplayOrder=999，留着会挡住所有点击、还会在中间露出大字
-tDelay(3,function()
-	pcall(function()
-		local function sweep(par)
-			if not par then return end
-			for _,g in ipairs(par:GetChildren()) do
-				if tostring(g.Name)=="LLLBoot" then pcall(function() g:Destroy() end) end
-			end
-		end
-		sweep(safeParent())
-		pcall(function() sweep(game:GetService("CoreGui")) end)
-	end)
-end)
+-- [boot-clean] 新启动动画自带清理（出错/跳过/点访问都会 kill 并恢复面板），
+-- 不再 3 秒强拆 LLLBoot——否则会在标题画面等待点击时把动画拆掉、面板也恢复不了。
