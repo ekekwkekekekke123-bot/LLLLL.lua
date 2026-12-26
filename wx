@@ -1312,12 +1312,23 @@ local gui=B("ScreenGui",{Name="wx_Menu_"..tostring(math.random(100000,999999)),R
 local vp0=(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(800,360)
 local PW=340 local PH=250
 local BGID=""
-local icon=B("TextButton",{Size=UDim2.fromOffset(32,32),Position=UDim2.new(1,-48,0,60),BackgroundColor3=Color3.fromRGB(250,250,250),Text="wx",Font=Enum.Font.GothamBlack,TextSize=13,TextColor3=Color3.fromRGB(0,0,0),TextStrokeColor3=Color3.fromRGB(255,255,255),TextStrokeTransparency=0,AutoButtonColor=false,ZIndex=200,Parent=gui}) R(icon,0) SK(icon,Color3.fromRGB(255,255,255),0.05)
+local icon=B("TextButton",{Size=UDim2.fromOffset(32,32),Position=UDim2.new(1,-48,0,60),BackgroundColor3=Color3.fromRGB(250,250,250),Text="",Font=Enum.Font.GothamBlack,TextSize=13,TextColor3=Color3.fromRGB(0,0,0),AutoButtonColor=false,ZIndex=200,Parent=gui}) R(icon,0) SK(icon,Color3.fromRGB(255,255,255),0.05)
 function wxInitGlass()
-	-- 液态玻璃（纯黑白）+ 四周细白边 + 扫光；wx 字: 黑色 + 白色描边
+	-- 液态玻璃（纯黑白）+ 四周细白边 + 扫光 + Z 形 logo（UI 矩形拼）
 	icon.BackgroundColor3=Color3.fromRGB(250,250,250) icon.BackgroundTransparency=0.68 icon.ClipsDescendants=true
-	icon.TextColor3=Color3.fromRGB(0,0,0) icon.Font=Enum.Font.GothamBlack icon.TextSize=13
-	icon.TextStrokeColor3=Color3.fromRGB(255,255,255) icon.TextStrokeTransparency=0
+	icon.Text=""
+	local oldL=icon:FindFirstChild("wx_logo")
+	if oldL then pcall(function() oldL:Destroy() end) end
+	local lg=B("Frame",{Name="wx_logo",Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ZIndex=204,Parent=icon})
+	local function zbar(w,h,cx,cy,rot)
+		local f=B("Frame",{Size=UDim2.fromOffset(w,h),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(cx,cy),Rotation=rot or 0,BackgroundColor3=Color3.fromRGB(0,0,0),BorderSizePixel=0,ZIndex=204,Parent=lg})
+		local s=Instance.new("UIStroke") s.Color=Color3.fromRGB(255,255,255) s.Thickness=1 s.Transparency=0.05 s.Parent=f
+		return f
+	end
+	zbar(16,3.4,13.5,9.0,0)
+	zbar(16,3.4,18.5,23.0,0)
+	zbar(26,5.0,17.5,16.0,-52)
+	zbar(26,1.8,13.0,13.2,-52)
 	local ig=icon:FindFirstChildOfClass("UIGradient")
 	if not ig then ig=Instance.new("UIGradient") ig.Rotation=105 ig.Parent=icon end
 	ig.Color=ColorSequence.new{ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),ColorSequenceKeypoint.new(0.5,Color3.fromRGB(226,226,226)),ColorSequenceKeypoint.new(1,Color3.fromRGB(176,176,176))}
