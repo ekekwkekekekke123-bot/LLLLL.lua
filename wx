@@ -1364,11 +1364,43 @@ function wxInitGlass()
 	end)
 end
 wxInitGlass()
-local pn=B("Frame",{Size=UDim2.fromOffset(PW,PH),Position=UDim2.fromOffset(math.floor((vp0.X-PW)/2),math.floor((vp0.Y-PH)/2)),BackgroundColor3=C.bg,BackgroundTransparency=0.05,Visible=false,ClipsDescendants=true,ZIndex=10,Parent=gui}) R(pn,12) SK(pn,Color3.fromRGB(120,110,98),0.55)
+local pn=B("Frame",{Size=UDim2.fromOffset(PW,PH),Position=UDim2.fromOffset(math.floor((vp0.X-PW)/2),math.floor((vp0.Y-PH)/2)),BackgroundColor3=C.bg,BackgroundTransparency=0.05,Visible=false,ClipsDescendants=true,ZIndex=10,Parent=gui}) SK(pn,Color3.fromRGB(120,110,98),0.55)
 local pg=Instance.new("UIGradient")
 pg.Color=ColorSequence.new(Color3.fromRGB(248,244,236),Color3.fromRGB(229,222,210))
 pg.Rotation=90
 pg.Parent=pn
+--===== 四角斜切（八边形）面板背景 =====
+do
+	pcall(function()
+		local AS=game:GetService(AssetService)
+		local ContentT=Content
+		if not (AS and AS.CreateEditableImage and ContentT and ContentT.fromObject) then return end
+		local N=64
+		local CH=12
+		local img=AS:CreateEditableImage({Size=Vector2.new(N,N)})
+		if not img then return end
+		local buf=buffer.create(N*N*4)
+		for y=0,N-1 do
+			for x=0,N-1 do
+				local inside=true
+				if x<CH and y<CH then inside=(x+y)>=CH end
+				if x<CH and y>=N-CH then inside=(x+(N-1-y))>=CH end
+				if x>=N-CH and y<CH then inside=((N-1-x)+y)>=CH end
+				if x>=N-CH and y>=N-CH then inside=((N-1-x)+(N-1-y))>=CH end
+				local i=(y*N+x)*4
+				buffer.writeu8(buf,i,255)
+				buffer.writeu8(buf,i+1,255)
+				buffer.writeu8(buf,i+2,255)
+				buffer.writeu8(buf,i+3,inside and 255 or 0)
+			end
+		end
+		img:WritePixelsBuffer(Vector2.new(0,0),Vector2.new(N,N),buf)
+		local m=B(ImageLabel,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ImageContent=ContentT.fromObject(img),ScaleType=Enum.ScaleType.Stretch,ZIndex=0,Parent=pn})
+		local g2=Instance.new(UIGradient) g2.Color=pg.Color g2.Rotation=90 g2.Parent=m
+		pn.BackgroundTransparency=1
+		pg.Enabled=false
+	end)
+end
 if BGID~="" then
 	local bg=B("ImageLabel",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Image="rbxassetid://"..BGID,ScaleType=Enum.ScaleType.Crop,ZIndex=0,Parent=pn})
 	bg.ImageRectOffset=Vector2.new(0,0) bg.ImageRectSize=Vector2.new(1440,610)
@@ -1467,7 +1499,7 @@ end
 local mb=B("TextButton",{Size=UDim2.fromOffset(24,24),Position=UDim2.new(1,-60,0,4),BackgroundTransparency=1,Text="－",Font=Enum.Font.GothamBold,TextSize=18,TextColor3=C.dim,AutoButtonColor=false,ZIndex=22,Parent=bar})
 local xb=B("TextButton",{Size=UDim2.fromOffset(30,30),Position=UDim2.new(1,-32,0,1),BackgroundTransparency=1,Text="×",Font=Enum.Font.GothamBold,TextSize=16,TextColor3=C.dim,AutoButtonColor=false,ZIndex=22,Parent=bar})
 B("Frame",{Size=UDim2.new(1,0,0,1),Position=UDim2.fromOffset(0,32),BackgroundColor3=Color3.fromRGB(214,205,191),BackgroundTransparency=0.15,BorderSizePixel=0,ZIndex=21,Parent=pn})
-local side=B("ScrollingFrame",{Size=UDim2.new(0,74,1,-33),Position=UDim2.fromOffset(0,33),BackgroundColor3=Color3.fromRGB(246,241,232),BackgroundTransparency=0.05,ZIndex=15,Parent=pn,CanvasSize=UDim2.new(0,0,0,0),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollingDirection=Enum.ScrollingDirection.Y,ScrollBarThickness=2,ScrollBarImageColor3=Color3.fromRGB(200,190,175),BorderSizePixel=0})
+local side=B("ScrollingFrame",{Size=UDim2.new(0,74,1,-45),Position=UDim2.fromOffset(0,33),BackgroundColor3=Color3.fromRGB(246,241,232),BackgroundTransparency=0.05,ZIndex=15,Parent=pn,CanvasSize=UDim2.new(0,0,0,0),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollingDirection=Enum.ScrollingDirection.Y,ScrollBarThickness=2,ScrollBarImageColor3=Color3.fromRGB(200,190,175),BorderSizePixel=0})
 B("UIListLayout",{Padding=UDim.new(0,3),SortOrder=Enum.SortOrder.LayoutOrder,Parent=side})
 B("UIPadding",{PaddingLeft=UDim.new(0,6),PaddingRight=UDim.new(0,6),PaddingTop=UDim.new(0,5),Parent=side})
 local function sideBtn(t,i) local b=B("TextButton",{Size=UDim2.new(1,0,0,24),BackgroundColor3=Color3.fromRGB(246,241,232),Text=t,Font=Enum.Font.GothamMedium,TextSize=10,TextColor3=Color3.fromRGB(255,255,230),AutoButtonColor=false,LayoutOrder=i,ZIndex=16,Parent=side}) R(b,7) return b end
