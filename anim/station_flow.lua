@@ -1,3 +1,21 @@
+-- 无限递进太空站 v3（带错误显示）
+local function __showErr(msg)
+	pcall(function()
+		local pg=game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui",5)
+		if not pg then return end
+		local old=pg:FindFirstChild("OrbitErr")
+		if old then old:Destroy() end
+		local sg=Instance.new("ScreenGui")
+		sg.Name="OrbitErr" sg.ResetOnSpawn=false sg.DisplayOrder=99999 sg.IgnoreGuiInset=true sg.Parent=pg
+		local l=Instance.new("TextLabel")
+		l.Size=UDim2.new(1,0,0,80) l.Position=UDim2.new(0,0,0.1,0)
+		l.BackgroundColor3=Color3.new(0,0,0) l.BackgroundTransparency=0.15
+		l.TextColor3=Color3.fromRGB(255,120,120) l.Font=Enum.Font.Code l.TextSize=13
+		l.TextWrapped=true l.Text="OrbitBoot ERR:\n"..tostring(msg)
+		l.Parent=sg
+	end)
+end
+local __ok,__err=xpcall(function()
 -- 无限递进太空站 v3
 local MAX=1000   -- 粒子上限：卡就改800
 local SPEED=0.9
@@ -201,5 +219,7 @@ end
 
 conn=RS.RenderStepped:Connect(function(dt)
  local ok,err=pcall(step,dt)
- if not ok then warn("[OrbitBoot]",err) kill() end
+ if not ok then warn("[OrbitBoot]",err) __showErr(err) kill() end
 end)
+end, function(e) return tostring(e).."\n"..debug.traceback("",2) end)
+if not __ok then __showErr(__err) warn("[OrbitBoot]",__err) end
