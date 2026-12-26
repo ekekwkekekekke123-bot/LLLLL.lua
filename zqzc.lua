@@ -198,19 +198,6 @@ local function aimAt(t)
 	return CFrame.lookAt(tp,tp+d)
 end
 local function mouseCF()
-	-- 自瞄时 MousePos 取角色前方近点（避免把 60 格外目标点当成鼠标点导致服务端判定距离过远）
-	if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent then
-		local ch,root=me()
-		if root then
-			local tp=tgt.hrp.Position
-			local d=Vector3.new(tp.X-root.Position.X,0,tp.Z-root.Position.Z)
-			if d.Magnitude>0.05 then
-				d=d.Unit
-				local p=root.Position+Vector3.new(0,1.5,0)+d*4
-				return CFrame.lookAt(p,p+d)
-			end
-		end
-	end
 	return camCF()
 end
 
@@ -298,14 +285,14 @@ local function camTick()
 	if not (t and t.hrp and t.hrp.Parent) then return end
 	local tp=t.hrp.Position+Vector3.new(0,1.5,0)
 	pcall(function()
-		cam.CFrame=CFrame.lookAt(cam.CFrame.Position,tp)
+		cam.CFrame=CFrame.new(cam.CFrame.Position,tp)
 	end)
 end
 local function camLock(t)
 	-- 只锁镜头方向：保留游戏自己的相机（Custom），不改角色朝向，不影响按键/技能
 	if not camBound then
 		camBound=true
-		pcall(function() RS:BindToRenderStep("zqzc_cam",Enum.RenderPriority.Camera.Value+1,camTick) end)
+		pcall(function() RS:BindToRenderStep("zqzc_cam",9999,camTick) end)
 	end
 end
 local function camUnlock()
@@ -315,10 +302,6 @@ local function camUnlock()
 end
 
 local function doM1()
-	-- 出手瞬间把角色朝向掰向目标（不改相机锁；只在出拳这一下，平时不转）
-	if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent and tgt.dist<=S.aimRange then
-		pcall(faceTarget,tgt)
-	end
 	local ok=fire(buildPayload("LeftClick"))
 	if ok then
 		task.wait(0.05)
