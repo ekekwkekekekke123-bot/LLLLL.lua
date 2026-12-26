@@ -4363,7 +4363,7 @@ function wxRipple(b)
 	end)
 end
 --===== 第3批：画面增强 / 镜头 =====
-do
+local function _wxB3()
 	local L2=game:GetService("Lighting")
 	local function mkFX(cls,name)
 		local e=Instance.new(cls) e.Name=name e.Enabled=false
@@ -4511,6 +4511,8 @@ do
 	tg(pgV,"修改镜头缩放距离",false,function(v) S.ZoomOn=v wxApplyZoom() end)
 	nb(pgV,"镜头最大缩放距离","ZoomVal",S.ZoomVal or 400,"1-2000",1,2000)
 end
+_wxB3()
+
 _rest()
 end
 local _wxok,_wxerr=xpcall(_main,function(e) return tostring(e).."\n"..debug.traceback("",2) end)
