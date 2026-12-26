@@ -2853,18 +2853,37 @@ function lookApply()
 	end)
 end
 local HQ_SAVE=nil
+local function qlGet()
+	local v=nil
+	pcall(function() v=settings().Rendering.QualityLevel end)
+	return v
+end
 function hiqApply()
-	pcall(function()
-		local ok,st=pcall(function() return settings() end)
-		if ok and st and st.Rendering then st.Rendering.QualityLevel=(S.HiQ and Enum.QualityLevel.Level10) or Enum.QualityLevel.Level01 end
-	end)
 	if S.HiQ then
-		if not HQ_SAVE then HQ_SAVE={gs=LIGHT.GlobalShadows,eds=LIGHT.EnvironmentDiffuseScale,ess=LIGHT.EnvironmentSpecularScale,fe=LIGHT.FogEnd} end
-		pcall(function() LIGHT.GlobalShadows=true LIGHT.EnvironmentDiffuseScale=1 LIGHT.EnvironmentSpecularScale=1 if (LIGHT.FogEnd or 0)<5000 then LIGHT.FogEnd=5000 end end)
+		if not HQ_SAVE then
+			HQ_SAVE={
+				gs=LIGHT.GlobalShadows, eds=LIGHT.EnvironmentDiffuseScale, ess=LIGHT.EnvironmentSpecularScale,
+				fe=LIGHT.FogEnd, ql=qlGet(),
+			}
+		end
+		pcall(function() settings().Rendering.QualityLevel=Enum.QualityLevel.Level10 end)
+		pcall(function()
+			LIGHT.GlobalShadows=true
+			LIGHT.EnvironmentDiffuseScale=1
+			LIGHT.EnvironmentSpecularScale=1
+			if (LIGHT.FogEnd or 0)<5000 then LIGHT.FogEnd=5000 end
+		end)
 	else
-		if HQ_SAVE then
-			pcall(function() LIGHT.GlobalShadows=HQ_SAVE.gs LIGHT.EnvironmentDiffuseScale=HQ_SAVE.eds LIGHT.EnvironmentSpecularScale=HQ_SAVE.ess LIGHT.FogEnd=HQ_SAVE.fe end)
-			HQ_SAVE=nil
+		local sv=HQ_SAVE HQ_SAVE=nil
+		if sv then
+			-- 关掉 = 还原成打开前抓到的原始档位（不再强制降到 Level01）
+			pcall(function() if sv.ql~=nil then settings().Rendering.QualityLevel=sv.ql end end)
+			pcall(function()
+				LIGHT.GlobalShadows=sv.gs
+				LIGHT.EnvironmentDiffuseScale=sv.eds
+				LIGHT.EnvironmentSpecularScale=sv.ess
+				LIGHT.FogEnd=sv.fe
+			end)
 		end
 	end
 end
@@ -2879,7 +2898,18 @@ tg(pgV,"修改天空颜色（客户端）",false,function(v)
 	end
 end)
 sg(pgV,"选择颜色",{"黑色","白色","黄色","青色","蓝色","绿色","紫色","粉色","红色"},S.SkyColor,function(v) S.SkyColor=v pcall(skyApply) end)
-tg(pgV,"增强画质",false,function(v) S.HiQ=v pcall(hiqApply) end)
+tg(pgV,"增强画质",false,function(v)
+	S.HiQ=v
+	pcall(hiqApply)
+	local q=qlGet()
+	pcall(function()
+		if v then
+			wxToast(q==Enum.QualityLevel.Level10 and "画质已拉到最高" or "画质档位改不动（执行器不支持 settings）· 只加了阴影")
+		else
+			wxToast("画质已还原为打开前的设置")
+		end
+	end)
+end)
 sg(pgV,"切换画面感",{"冷清","电影","写实","凄凉","鲜艳","原生"},S.Look,function(v) S.Look=v pcall(lookApply) end)
 hd(pgW,"危险")
 bt(pgW,"自杀",function() local _,h=chr() if h then pcall(function() h.Health=0 end) end end)
