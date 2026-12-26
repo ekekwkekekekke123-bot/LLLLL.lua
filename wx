@@ -4076,6 +4076,9 @@ T(pgM,"墙壁检察","AimChkW",false)
 T(pgM,"预判自瞄","PredOn",false)
 nb(pgM,"预判强度","PredVal",16,"0-100",0,100)
 G(pgM,"自瞄类型","AiType",{"玩家","NPC","所有"})
+T(pgM,"不锁无敌/护盾目标","AiNoInv",false)
+trow(pgM,"白名单（不锁）","AiWhite","名字用逗号分隔")
+trow(pgM,"黑名单（只锁）","AiBlack","留空=全部")
 local qg=B("ScreenGui",{IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=5000,Parent=safeParent()})
 local qb=B("TextButton",{Size=UDim2.fromOffset(104,26),Position=UDim2.new(0.5,-52,0.64,0),BackgroundColor3=C.row,TextColor3=C.txt,Font=Enum.Font.GothamMedium,TextSize=10,AutoButtonColor=false,Text="开启状态：X",Parent=qg})
 qb.Visible=false
@@ -4132,6 +4135,41 @@ S.aimBP=function(ch)
 	if a=="Legs" then return ch:FindFirstChild("LowerTorso") or ch:FindFirstChild("Torso") or ch:FindFirstChild("Head") end
 	return ch:FindFirstChild("Head") or ch:FindFirstChild("Torso")
 end
+local function wxAimPass(nm)
+	local w=S.AiWhite
+	if type(w)=="string" and w~="" then
+		local lw=","..string.lower(w)..","
+		if string.find(lw,","..string.lower(nm)..",",1,true) then return false end
+	end
+	local b=S.AiBlack
+	if type(b)=="string" and b~="" then
+		local lb=","..string.lower(b)..","
+		if not string.find(lb,","..string.lower(nm)..",",1,true) then return false end
+	end
+	return true
+end
+local function wxInvuln(c,pl)
+	if not c then return false end
+	if c:FindFirstChildOfClass("ForceField") then return true end
+	for _,nm2 in ipairs({"Shield","Invincible","GodMode","SpawnProtection","Protection"}) do
+		if c:FindFirstChild(nm2) then return true end
+	end
+	local hum=c:FindFirstChildOfClass("Humanoid")
+	for _,o in ipairs({c,pl,hum}) do
+		if o then
+			local ok,ats=pcall(function() return o:GetAttributes() end)
+			if ok and ats then
+				for k,v in pairs(ats) do
+					if v==true then
+						local lk=string.lower(tostring(k))
+						if string.find(lk,"invul") or string.find(lk,"god") or string.find(lk,"shield") or string.find(lk,"protect") then return true end
+					end
+				end
+			end
+		end
+	end
+	return false
+end
 RS:BindToRenderStep("wxAim",9999,function()
 					if not S.AimOn or dead then
 			if S.afov then S.afov.Visible=false end
@@ -4157,7 +4195,7 @@ RS:BindToRenderStep("wxAim",9999,function()
 					local c=p.Character
 					local hr=c and c:FindFirstChild("HumanoidRootPart")
 					local hu=c and c:FindFirstChildOfClass("Humanoid")
-					if hr and hu and hu.Health>0 then
+					if hr and hu and hu.Health>0 and wxAimPass(p.Name) and (not S.AiNoInv or not wxInvuln(c,p)) then
 						local s,on=cam:WorldToViewportPoint(hr.Position)
 						if on then
 							local d=math.sqrt((s.X-cx)^2+(s.Y-cy)^2)
