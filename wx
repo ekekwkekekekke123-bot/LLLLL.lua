@@ -2924,10 +2924,10 @@ local function mirrorApply()
 							if m and P:GetPlayerFromCharacter(m) then return end
 							if REFL[d]==nil then
 								local ok,v=pcall(function() return d.Reflectance end)
-								if ok and v<0.5 then
+								if ok and v<0.35 then
 									REFL[d]=v
 									if MATBACK[d]==nil then MATBACK[d]=d.Material end
-									pcall(function() d.Reflectance=0.5 end)
+									pcall(function() d.Reflectance=0.35 end)
 									if MATBACK[d]~=Enum.Material.SmoothPlastic then pcall(function() d.Material=Enum.Material.SmoothPlastic end) end
 								end
 							end
@@ -2957,10 +2957,10 @@ local function mirrorApply()
 						end
 						if not skip and REFL[d]==nil then
 							local ok,v=pcall(function() return d.Reflectance end)
-							if ok and v<0.5 then
+							if ok and v<0.35 then
 								REFL[d]=v
 								if MATBACK[d]==nil then MATBACK[d]=d.Material end
-								pcall(function() d.Reflectance=0.5 end)
+								pcall(function() d.Reflectance=0.35 end)
 								if MATBACK[d]~=Enum.Material.SmoothPlastic then pcall(function() d.Material=Enum.Material.SmoothPlastic end) end
 							end
 						end
@@ -4515,7 +4515,7 @@ end)()
 --===== 真实镜面（ViewportFrame 伪反射；范围 55 固定，刷新 10fps 固定）=====
 ;(function()
 	local VIEW=55
-	local MAXCLONE=140
+	local MAXCLONE=70
 	local RS2=RS
 	local mirror=nil
 	local surf=nil
@@ -4546,7 +4546,7 @@ end)()
 			mirror.CanCollide=false
 			mirror.CanQuery=false
 			mirror.CanTouch=false
-			mirror.Size=Vector3.new(26,0.05,26)
+			mirror.Size=Vector3.new(40,0.05,40)
 			mirror.Transparency=1
 			mirror.Color=Color3.new(0,0,0)
 			mirror.Material=Enum.Material.SmoothPlastic
@@ -4589,7 +4589,7 @@ end)()
 		return CFrame.lookAt(pos,pos+lk,up)
 	end
 
-	local function rebuild(charOK,buildOK)
+	local function rebuild(charOK,buildOK,pp,floorPart)
 		local ch=LP.Character
 		local root=ch and ch:FindFirstChild("HumanoidRootPart")
 		if not root then return end
@@ -4600,7 +4600,7 @@ end)()
 		if not ok or not ds then return end
 		for i=1,#ds do
 			local d=ds[i]
-			if d:IsA("BasePart") and d~=mirror and d.Name~="wx_puddle" and d.Name~="wx_weather_part" then
+			if d:IsA("BasePart") and d~=mirror and d.Name~="wx_puddle" and d.Name~="wx_weather_part" and d~=floorPart and (pp==nil or d.Position.Y>pp.Y-0.03) then
 				local isChar=false
 				local m=d:FindFirstAncestorOfClass("Model")
 				if m and P2:GetPlayerFromCharacter(m) then isChar=true end
@@ -4668,7 +4668,7 @@ end)()
 				local now=os.clock()
 				if now>=tBuild then
 					tBuild=now+0.5
-					rebuild(S.MirrorChar~=false,S.MirrorBuild~=false)
+					rebuild(S.MirrorChar~=false,S.MirrorBuild~=false,pp,hit and hit.Instance or nil)
 				end
 			end)
 		end
