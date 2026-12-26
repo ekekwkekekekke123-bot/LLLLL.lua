@@ -920,7 +920,7 @@ local function npcMk(m)
 	ND[m]=d
 end
 local function npcTick(cam,vp)
-				if not S.NpcOn then local ks={} for m in pairs(ND) do ks[#ks+1]=m end for _,m in ipairs(ks) do npcDrop(m) end return end
+				if not S.NpcOn and not S.NpcHl then local ks={} for m in pairs(ND) do ks[#ks+1]=m end for _,m in ipairs(ks) do npcDrop(m) end return end
 		local seen={}
 		local cand={}
 		for _,c1 in ipairs(workspace:GetChildren()) do
