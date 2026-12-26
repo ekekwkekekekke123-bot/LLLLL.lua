@@ -298,9 +298,7 @@ local function camTick()
 	if not (t and t.hrp and t.hrp.Parent) then return end
 	local tp=t.hrp.Position+Vector3.new(0,1.5,0)
 	pcall(function()
-		local pos=cam.CFrame.Position
-		local want=CFrame.lookAt(pos,tp)
-		cam.CFrame=cam.CFrame:Lerp(want,0.35)
+		cam.CFrame=CFrame.lookAt(cam.CFrame.Position,tp)
 	end)
 end
 local function camLock(t)
