@@ -4643,7 +4643,7 @@ end)()
 		while true do
 			task.wait(0.1)
 			pcall(function()
-				if not S.MirrorVF then
+				if not S.MirrorVF and not S.Mirror then
 					if mirror then teardown() end
 					return
 				end
@@ -4668,7 +4668,15 @@ end)()
 				local now=os.clock()
 				if now>=tBuild then
 					tBuild=now+0.5
-					rebuild(S.MirrorChar~=false,S.MirrorBuild~=false,pp,hit and hit.Instance or nil)
+					local __charOK,__buildOK
+					if S.MirrorVF then
+						__charOK=S.MirrorChar~=false
+						__buildOK=S.MirrorBuild~=false
+					else
+						__charOK=true
+						__buildOK=false
+					end
+					rebuild(__charOK,__buildOK,pp,hit and hit.Instance or nil)
 				end
 			end)
 		end
