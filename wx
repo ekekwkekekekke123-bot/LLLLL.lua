@@ -2157,156 +2157,108 @@ function apK(k)
 		elseif k=="FC" then fcSet()
 	elseif k=="SpinOn" or k=="SpinV" then spinSet()
 	elseif k=="TwOn" then twSet()
-						elseif k=="TpOn" then tpSet() elseif k=="RevOn" then wxRev() elseif k=="AutoJp" then wxAutoJump() elseif k=="AimOn" then S.FovOn=S.AimOn or S.FovOn S.FovR=55 elseif k=="XrOn" or k=="XrV" then wxXRSet(S) end
+						elseif k=="TpOn" then tpSet() elseif k=="RevOn" then wxRev() elseif k=="AutoJp" then wxAutoJump() elseif k=="AimOn" then S.FovOn=S.AimOn or S.FovOn S.FovR=55 elseif k=="XrOn" or k=="XrV" then wxXRSet(S) elseif k=="FovVal" or k=="FovOn" then if wxApplyFov then wxApplyFov() end elseif k=="ZoomVal" or k=="ZoomOn" then if wxApplyZoom then wxApplyZoom() end end
 end
 function T(par,l,k,dv) TGS=TGS or {} local rw,pl,kn,set2=tg(par,l,dv,function(v) S[k]=v apK(k) end) TGS[k]=set2 end
 _G.wxPickColor=function(tb,sw)
 	cpt=tb cps=sw if sw then swA.BackgroundColor3=tb.Col end cpH,cpS,cpV=tb.Col:ToHSV() cpA=tonumber(tb.A) or 1 cpOrigA=cpA cpOrig=(cpt and cpt.Col) or (cpTbl and cpTbl[cpKey2]) cpTitle.Text="颜色" cpSync() cpv.Visible=true cpBlock.Visible=true
 end
---===== 范围修改页 =====
+--===== 碰撞箱（原范围修改：不再加 hitbox，直接改角色实际碰撞箱） =====
 do
 	local pr=_G.wxR
 	if pr then
-		S.RgOn=S.RgOn or false
-		S.RgTarget=S.RgTarget or "仅玩家"
-		S.RgPart=S.RgPart or "身体"
-		S.RgScale=tonumber(S.RgScale) or 10
-		S.RgAlpha=tonumber(S.RgAlpha) or 0.7
-		S.RgColor=S.RgColor or "红色"
-		S.RgTeam=S.RgTeam or false
-		S.RgAlive=S.RgAlive or true
-		S.RgNear=S.RgNear or false
-		S.RgBox=S.RgBox or false
-		S.RgPhys=S.RgPhys or true
-		S.RgLight=S.RgLight or false
-						local colMap={["红色"]=Color3.fromRGB(255,60,60),["蓝色"]=Color3.fromRGB(70,130,255),["绿色"]=Color3.fromRGB(60,230,110),["白色"]=Color3.fromRGB(255,255,255),["黄色"]=Color3.fromRGB(255,215,60),["紫色"]=Color3.fromRGB(170,90,255),["橙色"]=Color3.fromRGB(255,150,50),["粉色"]=Color3.fromRGB(255,120,190)}
+		S.CbOn=S.CbOn or false
+		S.CbTarget=S.CbTarget or "仅玩家"
+		S.CbPart=S.CbPart or "身体"
+		S.CbScale=tonumber(S.CbScale) or 2
+		S.CbColor=S.CbColor or "红色"
+		S.CbTeam=S.CbTeam or false
+		S.CbAlive=S.CbAlive or true
+		S.CbNear=S.CbNear or false
+		S.CbBox=S.CbBox or false
+		local colMap={["红色"]=Color3.fromRGB(255,60,60),["蓝色"]=Color3.fromRGB(70,130,255),["绿色"]=Color3.fromRGB(60,230,110),["白色"]=Color3.fromRGB(255,255,255),["黄色"]=Color3.fromRGB(255,215,60),["紫色"]=Color3.fromRGB(170,90,255),["橙色"]=Color3.fromRGB(255,150,50),["粉色"]=Color3.fromRGB(255,120,190)}
 		local O={}
 		local function restore(ch)
 			local t=O[ch]
 			if t then
 				for p,sz in pairs(t) do
-					if p and p.Parent then
-						pcall(function() p.Size=sz.s p.Transparency=sz.t p.Color=sz.c p.Material=sz.m end)
-					end
+					if p and p.Parent then pcall(function() p.Size=sz end) end
 				end
 				O[ch]=nil
 			end
-					local b=ch and ch:FindFirstChild("WX_RG")
-			if b then pcall(function() b:Destroy() end) end
-local hl=ch and ch:FindFirstChild("WX_RG_HL")
-			if hl then pcall(function() hl:Destroy() end) end
-		end
-				local function clearOne(ch)
-			local b=ch and ch:FindFirstChild("WX_RG")
-			if b then pcall(function() b:Destroy() end) end
-			local hl=ch and ch:FindFirstChild("WX_RG_HL")
+			local hl=ch and ch:FindFirstChild("WX_CB_HL")
 			if hl then pcall(function() hl:Destroy() end) end
 		end
 		local function clearAll()
 			for _,pl in ipairs(game:GetService("Players"):GetPlayers()) do
-				if pl.Character then pcall(clearOne,pl.Character) end
+				if pl.Character then pcall(restore,pl.Character) end
 			end
-			for _,m in ipairs(workspace:GetChildren()) do
-				if m:IsA("Model") then pcall(clearOne,m) end
-			end
-		end		
-local function apply(ch)
-						local pl=game:GetService("Players"):GetPlayerFromCharacter(ch)
-			if S.RgTarget=="仅玩家" and not pl then return end
-			if S.RgTarget=="仅NPC" and pl then return end
-			if S.RgTeam and pl and pl.Team and LP.Team and pl.Team==LP.Team then return end
+			for ch in pairs(O) do pcall(restore,ch) end
+		end
+		local function apply(ch)
+			local ps=game:GetService("Players")
+			local pl=ps:GetPlayerFromCharacter(ch)
+			if S.CbTarget=="仅玩家" and not pl then return end
+			if S.CbTarget=="仅NPC" and pl then return end
+			if S.CbTeam and pl and pl.Team and LP.Team and pl.Team==LP.Team then return end
 			local hum=ch:FindFirstChildOfClass("Humanoid")
-			if S.RgAlive and hum and hum.Health<=0 then return end
-			local head=(S.RgPart=="头部")
-			local anchor=head and ch:FindFirstChild("Head") or ch:FindFirstChild("HumanoidRootPart")
+			if S.CbAlive and hum and hum.Health<=0 then return end
+			local anchor=(S.CbPart=="头部") and ch:FindFirstChild("Head") or ch:FindFirstChild("HumanoidRootPart")
 			if not anchor then return end
 			local my=LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-			if S.RgNear and my and (anchor.Position-my.Position).Magnitude<6 then pcall(clearOne,ch) return end
-			local col=(S.RgColor=="彩虹" and Color3.fromHSV((tick()/4)%1,0.9,1)) or (colMap[S.RgColor] or Color3.fromRGB(255,60,60))
-			local sz
-			if head then
-				sz=anchor.Size*S.RgScale
-		else
-								local ok,ex=false,nil			
-sz=Vector3.new(2,5,2)*math.clamp(S.RgScale,1,10)
-			end
-			local box=ch:FindFirstChild("WX_RG")
-			if not box then
-				box=Instance.new("Part")
-				box.Name="WX_RG"
-				box.CanCollide=false
-				box.CanQuery=true
-				box.Massless=true
-				box.Anchored=false
-				box.TopSurface=Enum.SurfaceType.Smooth
-				box.BottomSurface=Enum.SurfaceType.Smooth
-				box.Material=Enum.Material.SmoothPlastic
-				box.Size=sz
-				box.CFrame=anchor.CFrame
-				box.Transparency=S.RgAlpha
-				box.Parent=ch
-				local w=Instance.new("WeldConstraint")
-				w.Part0=anchor w.Part1=box w.Parent=box
-			end
-			if head then
-				box.Shape=Enum.PartType.Ball
-			else
-				box.Shape=Enum.PartType.Block
-			end
-			box.Size=sz
-			box.Transparency=math.clamp(S.RgAlpha,0,1)
-			box.Color=col
-			box.CanCollide=(not S.RgPhys)
-					local hl=ch:FindFirstChild("WX_RG_HL")
-			if S.RgBox then
+			if S.CbNear and my and (anchor.Position-my.Position).Magnitude<6 then pcall(restore,ch) return end
+			local f=math.clamp(tonumber(S.CbScale) or 1,1,10)
+			if not O[ch] then O[ch]={} end
+			local t=O[ch]
+			if not t[anchor] then t[anchor]=anchor.Size end
+			local base=t[anchor]
+			local ns=Vector3.new(base.X*f,base.Y*f,base.Z*f)
+			if anchor.Size~=ns then pcall(function() anchor.Size=ns end) end
+			local col=colMap[S.CbColor] or colMap["红色"]
+			local hl=ch:FindFirstChild("WX_CB_HL")
+			if S.CbBox then
 				if not hl then
 					hl=Instance.new("Highlight")
-					hl.Name="WX_RG_HL"
-					hl.Adornee=box
-					hl.FillTransparency=0.85
-					hl.OutlineTransparency=0
-										hl.DepthMode=Enum.HighlightDepthMode.Occluded
-					hl.Parent=box
+					hl.Name="WX_CB_HL"
+					hl.FillTransparency=1 hl.OutlineTransparency=0
+					hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+					hl.Parent=ch
 				end
-				hl.FillColor=col
-				hl.OutlineColor=col
+				hl.OutlineColor=col hl.FillColor=col
 			elseif hl then
 				pcall(function() hl:Destroy() end)
 			end
-end
-task.spawn(function()
+		end
+		task.spawn(function()
 			while true do
 				task.wait(0.25)
-				if S.RgOn then
+				if S.CbOn then
 					for _,pl in ipairs(game:GetService("Players"):GetPlayers()) do
 						local ch=pl.Character
 						if ch and pl~=LP and ch:FindFirstChild("HumanoidRootPart") then pcall(apply,ch) end
 					end
-									if S.RgTarget~="仅玩家" then
+					if S.CbTarget~="仅玩家" then
 						for _,m in ipairs(workspace:GetChildren()) do
 							if m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") and not game:GetService("Players"):GetPlayerFromCharacter(m) then
 								pcall(apply,m)
 							end
 						end
 					end
-else
+				else
 					for ch in pairs(O) do pcall(restore,ch) end
 				end
 			end
 		end)
-		hd(pr,"范围")
-				tg(pr,"开启范围",false,function(v) S.RgOn=v if not v then clearAll() end end)
-		sg(pr,"选择生效目标",{"仅玩家","仅NPC","所有"},S.RgTarget,function(v) S.RgTarget=v clearAll() end)
-		sg(pr,"选择修改部位",{"身体","头部"},S.RgPart,function(v) S.RgPart=v clearAll() end)
-		nb(pr,"范围大小","RgScale",10,"1-10 倍",1,10)
-		nb(pr,"透明度","RgAlpha",0.7,"0-1",0,1)
-		sg(pr,"范围颜色",{"红色","蓝色","绿色","白色","黄色","紫色","橙色","粉色"},S.RgColor,function(v) S.RgColor=v clearAll() end)
-		tg(pr,"队伍检测过滤",false,function(v) S.RgTeam=v clearAll() end)
-		tg(pr,"活体检测过滤",true,function(v) S.RgAlive=v clearAll() end)
-		tg(pr,"近身范围保护",false,function(v) S.RgNear=v clearAll() end)
-		tg(pr,"显示外框轮廓",false,function(v) S.RgBox=v clearAll() end)
-		tg(pr,"Hitbox 物理保护",true,function(v) S.RgPhys=v end)
-		tg(pr,"高亮发光特效",false,function(v) S.RgLight=v end)
+		hd(pr,"碰撞箱")
+		tg(pr,"开启碰撞箱修改",false,function(v) S.CbOn=v if not v then clearAll() end end)
+		sg(pr,"选择生效目标",{"仅玩家","仅NPC","所有"},S.CbTarget,function(v) S.CbTarget=v clearAll() end)
+		sg(pr,"选择修改部位",{"身体","头部"},S.CbPart,function(v) S.CbPart=v clearAll() end)
+		nb(pr,"碰撞箱大小（倍）","CbScale",S.CbScale,"1-10",1,10)
+		sg(pr,"轮廓颜色",{"红色","蓝色","绿色","白色","黄色","紫色","橙色","粉色"},S.CbColor,function(v) S.CbColor=v clearAll() end)
+		tg(pr,"队伍检测过滤",false,function(v) S.CbTeam=v clearAll() end)
+		tg(pr,"活体检测过滤",true,function(v) S.CbAlive=v clearAll() end)
+		tg(pr,"近身保护",false,function(v) S.CbNear=v clearAll() end)
+		tg(pr,"显示轮廓高亮",false,function(v) S.CbBox=v end)
 	end
 end
 --===== 传送页 =====
@@ -2899,12 +2851,7 @@ tg(pgV,"修改天空颜色（客户端）",false,function(v)
 	end
 end)
 sg(pgV,"选择颜色",{"黑色","白色","黄色","青色","蓝色","绿色","紫色","粉色","红色"},S.SkyColor,function(v) S.SkyColor=v pcall(skyApply) end)
-tg(pgV,"增强画质",false,function(v)
-	S.HiQ=v
-	pcall(hiqApply)
-	pcall(function() wxToast(v and "已开启：全局阴影 + 环境反射（不动画质档位和雾）" or "已还原画质设置") end)
-end)
---==== 新增：水面反射 / 倒影 / 切换天气 / 切换时间（全客户端）====
+-- 增强画质 已删除（效果不理想）--==== 新增：水面反射 / 倒影 / 切换天气 / 切换时间（全客户端）====
 local TER=workspace:FindFirstChildOfClass("Terrain")
 local FXS={}
 local function waterApply()
@@ -2959,7 +2906,7 @@ local function mirrorApply()
 		else
 			mirrorGen=mirrorGen+1
 			for p,v in pairs(REFL) do
-				if type(p)=="Instance" then
+				if typeof(p)=="Instance" then
 					if p.Parent then pcall(function() p.Reflectance=v end) end
 					REFL[p]=nil
 				end
@@ -3000,9 +2947,9 @@ local function weatherApply()
 		end
 		local rate,life,speed,size,acc,color
 		if w=="下雨" then
-			rate,life,speed,size,acc,color=420,NumberRange.new(0.9,1.3),NumberRange.new(160,210),0.09,Vector3.new(0,-140,0),Color3.fromRGB(175,205,255)
+			rate,life,speed,size,acc,color=520,NumberRange.new(1.2,1.8),NumberRange.new(26,40),0.16,Vector3.new(0,-70,0),Color3.fromRGB(190,215,255)
 		elseif w=="暴雨" then
-			rate,life,speed,size,acc,color=700,NumberRange.new(0.7,1.0),NumberRange.new(220,280),0.11,Vector3.new(0,-220,0),Color3.fromRGB(165,195,245)
+			rate,life,speed,size,acc,color=900,NumberRange.new(1.0,1.5),NumberRange.new(42,62),0.20,Vector3.new(0,-95,0),Color3.fromRGB(180,205,250)
 		elseif w=="下雪" then
 			rate,life,speed,size,acc,color=260,NumberRange.new(2.2,3.6),NumberRange.new(14,26),0.16,Vector3.new(0,-23,0),Color3.fromRGB(255,255,255)
 		end
@@ -4080,6 +4027,9 @@ T(pgM,"墙壁检察","AimChkW",false)
 T(pgM,"预判自瞄","PredOn",false)
 nb(pgM,"预判强度","PredVal",16,"0-100",0,100)
 G(pgM,"自瞄类型","AiType",{"玩家","NPC","所有"})
+T(pgM,"不锁无敌/护盾目标","AiNoInv",false)
+trow(pgM,"白名单（不锁）","AiWhite","名字用逗号分隔")
+trow(pgM,"黑名单（只锁）","AiBlack","留空=全部")
 local qg=B("ScreenGui",{IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=5000,Parent=safeParent()})
 local qb=B("TextButton",{Size=UDim2.fromOffset(104,26),Position=UDim2.new(0.5,-52,0.64,0),BackgroundColor3=C.row,TextColor3=C.txt,Font=Enum.Font.GothamMedium,TextSize=10,AutoButtonColor=false,Text="开启状态：X",Parent=qg})
 qb.Visible=false
@@ -4136,6 +4086,41 @@ S.aimBP=function(ch)
 	if a=="Legs" then return ch:FindFirstChild("LowerTorso") or ch:FindFirstChild("Torso") or ch:FindFirstChild("Head") end
 	return ch:FindFirstChild("Head") or ch:FindFirstChild("Torso")
 end
+local function wxAimPass(nm)
+	local w=S.AiWhite
+	if type(w)=="string" and w~="" then
+		local lw=","..string.lower(w)..","
+		if string.find(lw,","..string.lower(nm)..",",1,true) then return false end
+	end
+	local b=S.AiBlack
+	if type(b)=="string" and b~="" then
+		local lb=","..string.lower(b)..","
+		if not string.find(lb,","..string.lower(nm)..",",1,true) then return false end
+	end
+	return true
+end
+local function wxInvuln(c,pl)
+	if not c then return false end
+	if c:FindFirstChildOfClass("ForceField") then return true end
+	for _,nm2 in ipairs({"Shield","Invincible","GodMode","SpawnProtection","Protection"}) do
+		if c:FindFirstChild(nm2) then return true end
+	end
+	local hum=c:FindFirstChildOfClass("Humanoid")
+	for _,o in ipairs({c,pl,hum}) do
+		if o then
+			local ok,ats=pcall(function() return o:GetAttributes() end)
+			if ok and ats then
+				for k,v in pairs(ats) do
+					if v==true then
+						local lk=string.lower(tostring(k))
+						if string.find(lk,"invul") or string.find(lk,"god") or string.find(lk,"shield") or string.find(lk,"protect") then return true end
+					end
+				end
+			end
+		end
+	end
+	return false
+end
 RS:BindToRenderStep("wxAim",9999,function()
 					if not S.AimOn or dead then
 			if S.afov then S.afov.Visible=false end
@@ -4161,7 +4146,7 @@ RS:BindToRenderStep("wxAim",9999,function()
 					local c=p.Character
 					local hr=c and c:FindFirstChild("HumanoidRootPart")
 					local hu=c and c:FindFirstChildOfClass("Humanoid")
-					if hr and hu and hu.Health>0 then
+					if hr and hu and hu.Health>0 and wxAimPass(p.Name) and (not S.AiNoInv or not wxInvuln(c,p)) then
 						local s,on=cam:WorldToViewportPoint(hr.Position)
 						if on then
 							local d=math.sqrt((s.X-cx)^2+(s.Y-cy)^2)
@@ -4327,6 +4312,313 @@ function wxRipple(b)
 	gui.DescendantAdded:Connect(function(o)
 		if o:IsA("GuiButton") then pcall(wxRipple,o) end
 	end)
+end
+--===== 2026-12-27 新增：画面增强 / 镜头 / 角色修改 / 自动扳机 =====
+do
+	local L2=game:GetService("Lighting")
+	local function mkFX(cls,name)
+		local e=Instance.new(cls) e.Name=name e.Enabled=false
+		pcall(function() e.Parent=L2 end)
+		return e
+	end
+	local dof=mkFX("DepthOfFieldEffect","wx_dof") dof.FocusDistance=45 dof.InFocusRadius=26 dof.NearIntensity=0.55 dof.FarIntensity=0.2
+	local bloom=mkFX("BloomEffect","wx_bloom") bloom.Intensity=0.55 bloom.Size=26 bloom.Threshold=1.05
+	local sun=mkFX("SunRaysEffect","wx_sunrays") sun.Intensity=0.12 sun.Spread=0.65
+	local cc2=mkFX("ColorCorrectionEffect","wx_cc2")
+
+	-- 水面增强
+	local WSAVE=nil
+	function wxWatEnh()
+		local ter=workspace:FindFirstChildOfClass("Terrain")
+		if not ter then return end
+		pcall(function()
+			if S.WatEnh then
+				if not WSAVE then
+					WSAVE={c=ter.WaterColor,t=ter.WaterTransparency,r=ter.WaterReflectance,ws=ter.WaterWaveSize,v=ter.WaterWaveSpeed}
+				end
+				ter.WaterColor=Color3.fromRGB(70,150,210)
+				ter.WaterTransparency=0.12
+				ter.WaterReflectance=0.85
+				ter.WaterWaveSize=0.25
+				ter.WaterWaveSpeed=12
+			elseif WSAVE then
+				local s=WSAVE WSAVE=nil
+				ter.WaterColor=s.c ter.WaterTransparency=s.t ter.WaterReflectance=s.r ter.WaterWaveSize=s.ws ter.WaterWaveSpeed=s.v
+			end
+		end)
+	end
+
+	-- 实验性路面积水（脚下放一块液态玻璃）
+	local puddle=nil
+	local function puddleSet()
+		if S.Puddle then
+			if not (puddle and puddle.Parent) then
+				local p=Instance.new("Part")
+				p.Name="wx_puddle" p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false
+				p.Size=Vector3.new(20,0.05,20) p.Material=Enum.Material.Glass
+				p.Color=Color3.fromRGB(150,190,220) p.Transparency=0.5 p.Reflectance=0.95
+				pcall(function() p.Parent=workspace end)
+				puddle=p
+			end
+		elseif puddle then
+			pcall(function() puddle:Destroy() end) puddle=nil
+		end
+	end
+
+	-- 镜头 FOV
+	local OVF=nil
+	function wxApplyFov()
+		local cam=workspace.CurrentCamera
+		if not cam then return end
+		pcall(function()
+			if S.FovOn then
+				if not OVF then OVF=cam.FieldOfView end
+				cam.FieldOfView=math.clamp(tonumber(S.FovVal) or 70,1,120)
+			elseif OVF then
+				cam.FieldOfView=OVF OVF=nil
+			end
+		end)
+	end
+
+	-- 镜头最大缩放距离
+	local OZMIN,OZMAX=nil,nil
+	function wxApplyZoom()
+		pcall(function()
+			if S.ZoomOn then
+				if OZMIN==nil then OZMIN=LP.CameraMinZoomDistance OZMAX=LP.CameraMaxZoomDistance end
+				LP.CameraMaxZoomDistance=math.clamp(tonumber(S.ZoomVal) or 400,1,2000)
+			elseif OZMIN~=nil then
+				LP.CameraMinZoomDistance=OZMIN LP.CameraMaxZoomDistance=OZMAX
+				OZMIN=nil OZMAX=nil
+			end
+		end)
+	end
+
+	-- 周期任务：月夜 / 室内补光 / 防过曝 / 积水跟随
+	local BASE=nil
+	local function baseLight()
+		if not BASE then
+			BASE={br=L2.Brightness,am=L2.Ambient,oa=L2.OutdoorAmbient}
+		end
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			pcall(function()
+				baseLight()
+				if not S.NV and not S.NVX then
+					L2.Brightness=BASE.br L2.Ambient=BASE.am L2.OutdoorAmbient=BASE.oa
+				end
+				local cam=workspace.CurrentCamera
+				local ch=LP.Character
+				local root=ch and ch:FindFirstChild("HumanoidRootPart")
+				if S.MoonOn then
+					local night=false
+					local ok2,ct=pcall(function() return L2.ClockTime end)
+					if ok2 and ct then night=(ct<6 or ct>18) end
+					if night then
+						L2.Brightness=math.max(L2.Brightness,(BASE.br or 1)+0.35)
+						L2.Ambient=(BASE.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(140,165,215),0.35)
+						L2.OutdoorAmbient=(BASE.oa or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(120,145,205),0.2)
+					end
+				end
+				if S.InLight and root and ch then
+					local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude rp.FilterDescendantsInstances={ch}
+					local hit=workspace:Raycast(root.Position,Vector3.new(0,18,0),rp)
+					if hit then
+						L2.Ambient=(BASE.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.new(1,1,1),0.3)
+					end
+				end
+				if S.NoGlare and cam and cc2 then
+					local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude
+					rp.FilterDescendantsInstances=ch and {ch} or {}
+					local hit=workspace:Raycast(cam.CFrame.Position,cam.CFrame.LookVector*400,rp)
+					local bright=false
+					if not hit then bright=true
+					elseif hit.Instance and hit.Instance:IsA("BasePart") then
+						local col=hit.Instance.Color
+						if (col.R+col.G+col.B)>2.2 then bright=true end
+					end
+					cc2.Enabled=true
+					cc2.Brightness=bright and -0.12 or 0
+				elseif cc2 then
+					cc2.Brightness=0
+				end
+				if S.Puddle and puddle and root then
+					local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude
+					rp.FilterDescendantsInstances={ch,puddle}
+					local h=workspace:Raycast(root.Position+Vector3.new(0,2,0),Vector3.new(0,-14,0),rp)
+					if h then pcall(function() puddle.CFrame=CFrame.new(h.Position+Vector3.new(0,0.03,0)) end) end
+				end
+			end)
+		end
+	end)
+
+	-- 角色修改
+	S.CharC1=S.CharC1 or {Col=Color3.fromRGB(255,255,255)}
+	S.CharC2=S.CharC2 or {Col=Color3.fromRGB(0,0,0)}
+	local CHSAVE={}
+	local MATS={["原版"]=nil,["ForceField"]=Enum.Material.ForceField,["Neon"]=Enum.Material.Neon,["Glass"]=Enum.Material.Glass,["SmoothPlastic"]=Enum.Material.SmoothPlastic,["Water"]=Enum.Material.Water}
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			pcall(function()
+				local ch=LP.Character
+				if not ch then return end
+				if S.CharFx then
+					local c1=(S.CharC1 and S.CharC1.Col) or Color3.new(1,1,1)
+					local c2=(S.CharC2 and S.CharC2.Col) or Color3.new(0,0,0)
+					local mode=S.CharMode or "原版"
+					local spd=tonumber(S.CharSpd) or 3
+					local mat=MATS[S.CharMat or "原版"]
+					local t=os.clock()*spd
+					for _,d in ipairs(ch:GetDescendants()) do
+						if d:IsA("BasePart") then
+							if not CHSAVE[d] then CHSAVE[d]={c=d.Color,m=d.Material} end
+							local col=d.Color
+							if mode=="原版" then col=CHSAVE[d].c
+							elseif mode=="单色" then col=c1
+							elseif mode=="彩虹" then col=Color3.fromHSV((t%1+1)%1,0.85,1)
+							elseif mode=="渐变" then
+								local k=math.abs(math.sin(t))%1
+								col=c1:Lerp(c2,k)
+							end
+							if d.Color~=col then pcall(function() d.Color=col end) end
+							if mat then
+								if d.Material~=mat then pcall(function() d.Material=mat end) end
+							elseif CHSAVE[d].m and d.Material~=CHSAVE[d].m then
+								pcall(function() d.Material=CHSAVE[d].m end)
+							end
+						end
+					end
+				else
+					for d,s in pairs(CHSAVE) do
+						if d.Parent then pcall(function() d.Color=s.c d.Material=s.m end) end
+						CHSAVE[d]=nil
+					end
+				end
+			end)
+		end
+	end)
+
+	-- 自动扳机
+	local VIM=game:GetService("VirtualInputManager")
+	local dotGui=B("ScreenGui",{IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=6000,Parent=safeParent()})
+	local dot=B("Frame",{Size=UDim2.fromOffset(7,7),AnchorPoint=Vector2.new(.5,.5),BackgroundColor3=Color3.fromRGB(255,40,40),BorderSizePixel=0,Visible=false,Parent=dotGui})
+	R(dot,0.5)
+	local function trigPass(nm)
+		local w=S.AiWhite
+		if type(w)=="string" and w~="" then
+			if string.find(","..string.lower(w)..",",","..string.lower(nm)..",",1,true) then return false end
+		end
+		local b=S.AiBlack
+		if type(b)=="string" and b~="" then
+			if not string.find(","..string.lower(b)..",",","..string.lower(nm)..",",1,true) then return false end
+		end
+		return true
+	end
+	local function trigInvuln(c,pl)
+		if not c then return false end
+		if c:FindFirstChildOfClass("ForceField") then return true end
+		for _,nm2 in ipairs({"Shield","Invincible","GodMode","SpawnProtection","Protection"}) do
+			if c:FindFirstChild(nm2) then return true end
+		end
+		local hum=c:FindFirstChildOfClass("Humanoid")
+		for _,o in ipairs({c,pl,hum}) do
+			if o then
+				local ok,ats=pcall(function() return o:GetAttributes() end)
+				if ok and ats then
+					for k,v in pairs(ats) do
+						if v==true then
+							local lk=string.lower(tostring(k))
+							if string.find(lk,"invul") or string.find(lk,"god") or string.find(lk,"shield") or string.find(lk,"protect") then return true end
+						end
+					end
+				end
+			end
+		end
+		return false
+	end
+	local nextTrig=0
+	task.spawn(function()
+		while true do
+			task.wait(0.02)
+			pcall(function()
+				if not S.TrigOn then
+					if dot.Visible then dot.Visible=false end
+					return
+				end
+				local now=os.clock()
+				if now<nextTrig then return end
+				local cam=workspace.CurrentCamera
+				if not cam then return end
+				local vp=cam.ViewportSize
+				local cx,cy=vp.X/2,vp.Y/2
+				local fr=math.clamp(tonumber(S.AimFov) or 55,0,250)
+				local best,bd=nil,fr
+				for _,p in ipairs(game:GetService("Players"):GetPlayers()) do
+					if p~=LP and trigPass(p.Name) then
+						local c=p.Character
+						local hr=c and c:FindFirstChild("HumanoidRootPart")
+						local hu=c and c:FindFirstChildOfClass("Humanoid")
+						if hr and hu and hu.Health>0 and (not S.AiNoInv or not trigInvuln(c,p)) then
+							local s,on=cam:WorldToViewportPoint(hr.Position)
+							if on then
+								local d=math.sqrt((s.X-cx)^2+(s.Y-cy)^2)
+								if d<bd then best=s bd=d end
+							end
+						end
+					end
+				end
+				if best then
+					local x=math.floor(best.X+(tonumber(S.TrigOffX) or 0))
+					local y=math.floor(best.Y+(tonumber(S.TrigOffY) or 0))
+					if S.TrigDot then dot.Visible=true dot.Position=UDim2.fromOffset(x,y) else dot.Visible=false end
+					local cps=math.clamp(tonumber(S.TrigCps) or 10,1,20)
+					nextTrig=now+1/cps
+					pcall(function()
+						VIM:SendMouseButtonEvent(x,y,0,true,1)
+						VIM:SendMouseButtonEvent(x,y,0,false,1)
+					end)
+				else
+					dot.Visible=false
+				end
+			end)
+		end
+	end)
+
+	-- 画面功能 UI
+	hd(pgV,"画质增强")
+	tg(pgV,"景深",false,function(v) S.DofOn=v dof.Enabled=v end)
+	tg(pgV,"泛光",false,function(v) S.BloomOn=v bloom.Enabled=v end)
+	tg(pgV,"太阳光束",false,function(v) S.SunOn=v sun.Enabled=v end)
+	tg(pgV,"月夜增强",false,function(v) S.MoonOn=v end)
+	tg(pgV,"防过曝",false,function(v) S.NoGlare=v end)
+	tg(pgV,"室内补光",false,function(v) S.InLight=v end)
+	tg(pgV,"水面增强",false,function(v) S.WatEnh=v wxWatEnh() end)
+	tg(pgV,"实验性路面积水",false,function(v) S.Puddle=v puddleSet() end)
+	hd(pgV,"镜头")
+	tg(pgV,"修改镜头 FOV",false,function(v) S.FovOn=v wxApplyFov() end)
+	nb(pgV,"镜头 FOV 数值","FovVal",S.FovVal or 70,"1-120",1,120)
+	tg(pgV,"修改镜头缩放距离",false,function(v) S.ZoomOn=v wxApplyZoom() end)
+	nb(pgV,"镜头最大缩放距离","ZoomVal",S.ZoomVal or 400,"1-2000",1,2000)
+
+	-- 自瞄：自动扳机 UI
+	hd(pgM,"自动扳机（Triggerbot）")
+	tg(pgM,"启用自动扳机",false,function(v) S.TrigOn=v end)
+	nb(pgM,"点击频率 CPS","TrigCps",S.TrigCps or 10,"1-20",1,20)
+	nb(pgM,"点击X轴偏移","TrigOffX",S.TrigOffX or 0,"-200-200",-200,200)
+	nb(pgM,"点击Y轴偏移","TrigOffY",S.TrigOffY or 0,"-200-200",-200,200)
+	tg(pgM,"显示实际点击位置（红点）",false,function(v) S.TrigDot=v end)
+
+	-- 美化：角色修改 UI
+	hd(pgB,"角色修改")
+	tg(pgB,"开启人物外观修改",false,function(v) S.CharFx=v end)
+	cr(pgB,"颜色1",S.CharC1)
+	cr(pgB,"颜色2",S.CharC2)
+	sg(pgB,"人物颜色模式",{"原版","单色","彩虹","渐变"},S.CharMode or "原版",function(v) S.CharMode=v end)
+	nb(pgB,"人物变色速度","CharSpd",S.CharSpd or 3,"0.1-20",0.1,20)
+	sg(pgB,"材质",{"原版","ForceField","Neon","Glass","SmoothPlastic","Water"},S.CharMat or "原版",function(v) S.CharMat=v end)
 end
 _rest()
 end _main()
