@@ -1619,6 +1619,7 @@ xb.MouseButton1Click:Connect(function()
 	LG:Destroy() AG:Destroy() NG:Destroy() HUD:Destroy() gui:Destroy()
 end)
 local ord=0 local function nxt() ord=ord+1 return ord end
+local function wxDesc(par,txt) B("TextLabel",{Size=UDim2.new(1,0,0,16),BackgroundTransparency=1,Text=txt,Font=Enum.Font.Gotham,TextSize=8,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,LayoutOrder=nxt(),ZIndex=16,Parent=par}) end
 local function hd(par,t) B("TextLabel",{Size=UDim2.new(1,0,0,14),BackgroundTransparency=1,Text=t,Font=Enum.Font.GothamBold,TextSize=9,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=nxt(),ZIndex=16,Parent=par}) end
 local function tg(par,t,dv,cb)
 	local st=dv
@@ -4499,17 +4500,28 @@ end
 
 	hd(pgV,"画质增强")
 	tg(pgV,"景深",false,function(v) S.DofOn=v dof.Enabled=v end)
+		wxDesc(pgV,"让近处清晰、远处虚化（DepthOfField），像电影镜头")
 	tg(pgV,"泛光",false,function(v) S.BloomOn=v bloom.Enabled=v end)
+		wxDesc(pgV,"高亮物体周围出现柔和光晕（Bloom）")
 	tg(pgV,"太阳光束",false,function(v) S.SunOn=v sun.Enabled=v end)
+		wxDesc(pgV,"太阳方向出现放射光束（SunRays）")
 	tg(pgV,"月夜增强",false,function(v) S.MoonOn=v end)
+		wxDesc(pgV,"夜晚时提亮画面并往蓝灰月光方向调")
 	tg(pgV,"防过曝",false,function(v) S.NoGlare=v end)
+		wxDesc(pgV,"镜头朝向天空或很亮的物体时自动压低亮度，避免刺眼白屏")
 	tg(pgV,"室内补光",false,function(v) S.InLight=v end)
+		wxDesc(pgV,"在室内（头顶有遮挡）时提高环境光，避免全黑")
 	tg(pgV,"水面增强",false,function(v) S.WatEnh=v wxWatEnh() end)
+		wxDesc(pgV,"把地形水调得更清澈、反光更强、波浪更柔和")
 	hd(pgV,"镜头")
 	tg(pgV,"修改镜头 FOV",false,function(v) S.FovOn=v wxApplyFov() end)
+		wxDesc(pgV,"改视场角：数值越大视野越广")
 	nb(pgV,"镜头 FOV 数值","FovVal",S.FovVal or 70,"1-120",1,120)
+		wxDesc(pgV,"1-120，默认 70")
 	tg(pgV,"修改镜头缩放距离",false,function(v) S.ZoomOn=v wxApplyZoom() end)
+		wxDesc(pgV,"改第三人称最大能拉远多少")
 	nb(pgV,"镜头最大缩放距离","ZoomVal",S.ZoomVal or 400,"1-2000",1,2000)
+		wxDesc(pgV,"默认 400；设小了就不能拉远")
 end)()
 
 --===== 真实镜面（ViewportFrame 伪反射；范围 55 固定，刷新 10fps 固定）=====
@@ -4684,8 +4696,11 @@ end)()
 
 	hd(pgV,"真实镜面（ViewportFrame）")
 	tg(pgV,"真实镜面",false,function(v) S.MirrorVF=v if not v then teardown() end end)
+		wxDesc(pgV,"在身前地面放一块 ViewportFrame 镜面，显示镜像画面（10fps）")
 	tg(pgV,"镜面包含角色",true,function(v) S.MirrorChar=v end)
+		wxDesc(pgV,"镜像里是否复制角色（能看到人影）")
 	tg(pgV,"镜面包含建筑",true,function(v) S.MirrorBuild=v end)
+		wxDesc(pgV,"镜像里是否复制附近建筑（更耗性能）")
 end)()
 --===== 第4批：自动扳机（Triggerbot） + 角色修改 =====
 ;(function()
@@ -4850,22 +4865,37 @@ end)()
 	--===== UI =====
 	hd(pgM,"自动扳机（Triggerbot）")
 	tg(pgM,"启用自动扳机",false,function(v) S.TrigOn=v end)
+		wxDesc(pgM,"准星附近 FOV 内有人时自动点左键")
 	nb(pgM,"点击频率 CPS","TrigCps",S.TrigCps or 10,"1-20",1,20)
+		wxDesc(pgM,"每秒点击次数 1-20")
 	tg(pgM,"显示移动端按钮",false,function(v) S.TrigBtn=v btn.Visible=v end)
+		wxDesc(pgM,"屏幕上显示一个圆按钮，点它开关自动扳机")
 	nb(pgM,"按钮大小","TrigBtnSize",S.TrigBtnSize or 65,"30-200",30,200)
+		wxDesc(pgM,"按钮直径 30-200")
 	tg(pgM,"锁定按钮位置",false,function(v) S.TrigLock=v end)
+		wxDesc(pgM,"锁定后按钮不能拖")
 	bt(pgM,"重置按钮位置（居中）",function() btn.Position=UDim2.new(0.5,0,0.64,0) end)
+		wxDesc(pgM,"把按钮放回屏幕中下")
 	nb(pgM,"点击X轴偏移（微调）","TrigOffX",S.TrigOffX or 0,"-200-200",-200,200)
+		wxDesc(pgM,"点击位置横向偏移（像素）")
 	nb(pgM,"点击Y轴偏移（微调）","TrigOffY",S.TrigOffY or 0,"-200-200",-200,200)
+		wxDesc(pgM,"点击位置纵向偏移（像素）")
 	tg(pgM,"显示实际点击位置（红点）",false,function(v) S.TrigDot=v end)
+		wxDesc(pgM,"用红点标出真正点到屏幕的哪个位置")
 
 	hd(pgB,"角色修改")
 	tg(pgB,"开启人物外观修改",false,function(v) S.CharFx=v end)
+		wxDesc(pgB,"改自己角色的颜色/材质")
 	cr(pgB,"颜色1",S.CharC1)
+		wxDesc(pgB,"单色/渐变用的第一个颜色")
 	cr(pgB,"颜色2",S.CharC2)
+		wxDesc(pgB,"渐变用的第二个颜色")
 	sg(pgB,"人物颜色模式",{"原色","单色","彩虹","渐变"},S.CharMode or "原色",function(v) S.CharMode=v end)
+		wxDesc(pgB,"原色=不改；单色=纯色；彩虹=循环变色；渐变=两色过渡")
 	nb(pgB,"人物变色速度","CharSpd",S.CharSpd or 3,"0.1-20",0.1,20)
+		wxDesc(pgB,"颜色变化快慢")
 	sg(pgB,"材质",{"原版","Pulse","ForceField","Neon","Glass","Tween","SmoothPlastic","ForceOverlay","Water"},S.CharMat or "原版",function(v) S.CharMat=v end)
+		wxDesc(pgB,"改角色部件材质（Neon/Glass 等）")
 end)()
 --===== 第5批：AO 射线 / 摄像机穿墙 / 子弹轨迹（命中特效） =====
 ;(function()
@@ -4906,7 +4936,7 @@ end)()
 
 	-- ---------- 子弹轨迹（命中特效） ----------
 	S.TrCol2=S.TrCol2 or {Col=Color3.fromRGB(255,255,255)}
-	local function spawnTrail(p1,p2,col,alpha,life)
+	local function spawnTrail(p1,p2,col,alpha,life,thick)
 		local d=p2-p1
 		local len=d.Magnitude
 		if len<0.5 then return end
@@ -4914,7 +4944,7 @@ end)()
 		p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false p.CastShadow=false
 		p.Material=Enum.Material.Neon
 		p.Color=col
-		p.Size=Vector3.new(0.18,0.18,len)
+		p.Size=Vector3.new(thick or 0.18,thick or 0.18,len)
 		p.CFrame=CFrame.lookAt(p1+d/2,p2)
 		p.Transparency=math.clamp(alpha,0,1)
 		p.Parent=workspace
@@ -4938,6 +4968,9 @@ end)()
 			local col=(S.TrCol2 and S.TrCol2.Col) or Color3.new(1,1,1)
 			local alpha=tonumber(S.TrAlpha) or 0.2
 			local life=tonumber(S.TrLife) or 0.5
+			if S.TrOutline then
+				spawnTrail(cam.CFrame.Position,p2,(S.TrOutCol and S.TrOutCol.Col) or Color3.new(0,0,0),tonumber(S.TrOutAlpha) or 0.2,life,0.42)
+			end
 			if S.TrMode=="线" then
 				spawnTrail(cam.CFrame.Position,p2,col,alpha,life)
 			else
@@ -4986,14 +5019,30 @@ end)()
 	-- ---------- UI ----------
 	hd(pgV,"画质增强（续）")
 	tg(pgV,"AO 射线（暗角）",false,function(v) S.AoOn=v end)
+		wxDesc(pgV,"按周围 6 个方向的遮挡程度，在屏幕四周显示暗角")
 	tg(pgV,"摄像机穿墙",false,function(v) S.CamClip=v applyOcc() end)
+		wxDesc(pgV,"镜头遇墙不再自动拉近（重生后生效）")
 
 	hd(pgA,"命中特效")
 	tg(pgA,"子弹轨迹",false,function(v) S.BulTrail=v end)
+		wxDesc(pgA,"点击时从镜头到命中点画一条光条")
 	cr(pgA,"轨迹颜色",S.TrCol2)
+		wxDesc(pgA,"光条颜色")
 	sg(pgA,"轨迹模式",{"Beam","线"},S.TrMode or "Beam",function(v) S.TrMode=v end)
+		wxDesc(pgA,"Beam=主光条+细辅条；线=单条")
 	nb(pgA,"轨迹透明度","TrAlpha",S.TrAlpha or 0.2,"0-1",0,1)
+		wxDesc(pgA,"0 最不透明，1 完全看不见")
 	nb(pgA,"轨迹寿命（秒）","TrLife",S.TrLife or 0.5,"0.1-3",0.1,3)
+		wxDesc(pgA,"光条存在多久")
+	S.TrOutCol=S.TrOutCol or {Col=Color3.new(0,0,0)}
+	tg(pgA,"Drawing 描边",false,function(v) S.TrOutline=v end)
+		wxDesc(pgA,"在光条外面再套一圈描边（更像画出来的）")
+	cr(pgA,"描边颜色",S.TrOutCol)
+		wxDesc(pgA,"描边颜色")
+	nb(pgA,"描边透明度","TrOutAlpha",S.TrOutAlpha or 0.2,"0-1",0,1)
+		wxDesc(pgA,"0-1，越大越淡")
+	sg(pgA,"Beam 纹理",{"Laser","Default"},S.TrTex or "Laser",function(v) S.TrTex=v end)
+		wxDesc(pgA,"Laser=霓虹亮条；Default=普通")
 end)()
 --===== 第6批：命中特效（Hit particle / Hit chams）=====
 ;(function()
@@ -5106,16 +5155,68 @@ end)()
 
 	hd(pgA,"命中特效（续）")
 	tg(pgA,"Hit particle",false,function(v) S.HitParticle=v end)
+		wxDesc(pgA,"命中处爆一次粒子")
 	cr(pgA,"粒子颜色",S.HitPColor)
+		wxDesc(pgA,"粒子颜色")
 	sg(pgA,"粒子样式",{"Sparks","Fire","Smoke"},S.HitPStyle or "Sparks",function(v) S.HitPStyle=v end)
+		wxDesc(pgA,"Sparks=火花，Fire=火焰，Smoke=烟")
 	nb(pgA,"粒子透明度","HitPAlpha",S.HitPAlpha or 0,"0-1",0,1)
+		wxDesc(pgA,"0-1")
 	tg(pgA,"Hit chams",false,function(v) S.HitChams=v end)
+		wxDesc(pgA,"给命中的模型套高亮描边/着色")
 	cr(pgA,"Chams 颜色",S.HitCColor)
+		wxDesc(pgA,"色块颜色")
 	sg(pgA,"Chams 样式",{"Outline","Fill"},S.ChamStyle or "Outline",function(v) S.ChamStyle=v end)
+		wxDesc(pgA,"Outline=只描边；Fill=整块着色")
 	nb(pgA,"Chams 透明度","ChamAlpha",S.ChamAlpha or 0,"0-1",0,1)
+		wxDesc(pgA,"0-1")
 	tg(pgA,"仅保留最后一次",false,function(v) S.ChamLast=v end)
+		wxDesc(pgA,"只保留最近一次命中的高亮")
 	tg(pgA,"淡出",true,function(v) S.ChamFade=v end)
+		wxDesc(pgA,"高亮随时间慢慢消失")
 	nb(pgA,"Chams 寿命","ChamLife",S.ChamLife or 1.5,"0.2-10",0.2,10)
+		wxDesc(pgA,"高亮停留多少秒")
+end)()
+--===== 第7批：雨天地面倒影 =====
+;(function()
+	local saved={}
+	local function isFlat(d)
+		local ok,up=pcall(function() return d.CFrame.UpVector end)
+		return ok and math.abs(up.Y)>0.8
+	end
+	local function applyOn()
+		local ch=LP.Character
+		local hrp=ch and ch:FindFirstChild("HumanoidRootPart")
+		if not hrp then return end
+		local ok,ds=pcall(function() return workspace:GetDescendants() end)
+		if not ok or not ds then return end
+		for i=1,#ds do
+			local d=ds[i]
+			if d:IsA("BasePart") and d.Name~="wx_mirror_plane" and saved[d]==nil and isFlat(d) then
+				if (d.Position-hrp.Position).Magnitude<160 then
+					saved[d]={r=d.Reflectance,m=d.Material}
+					pcall(function() d.Reflectance=0.6 end)
+				end
+			end
+		end
+	end
+	local function restoreAll()
+		for d,v in pairs(saved) do
+			if d.Parent then pcall(function() d.Reflectance=v.r d.Material=v.m end) end
+			saved[d]=nil
+		end
+	end
+	task.spawn(function()
+		while true do
+			task.wait(1.5)
+			pcall(function()
+				if S.RainMir then applyOn() else if next(saved) then restoreAll() end end
+			end)
+		end
+	end)
+	hd(pgV,"雨天地面倒影")
+	tg(pgV,"雨天地面倒影",false,function(v) S.RainMir=v if not v then pcall(restoreAll) end end)
+		wxDesc(pgV,"给附近 160 格内的平面/地面加高反射（配合下雨更明显）")
 end)()
 _rest()
 end
