@@ -307,9 +307,6 @@ local function camUnlock()
 end
 
 local function doM1()
-	if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent and tgt.dist<=S.aimRange then
-		pcall(faceTarget,tgt)
-	end
 	local ok=fire(buildPayload("LeftClick"))
 	if ok then
 		task.wait(0.05)
@@ -458,14 +455,11 @@ local function tryParry()
 	local a=attackNear(S.parryRange)
 	if not a then return end
 	parryBusy=true
-	fire(buildPayload("KeyPress",{Key=Enum.KeyCode.F}))
-	local hold=math.max(0.25,a.dur or 0.3)
-	blockHoldUntil=os.clock()+hold
+	fire(buildPayload("KeyPress",{Key=Enum.KeyCode.Four}))
 	task.spawn(function()
-		task.wait(hold)
-		if not S.autoBlock then
-			fire(buildPayload("KeyRelease",{Key=Enum.KeyCode.F}))
-		end
+		task.wait(0.1)
+		fire(buildPayload("KeyRelease",{Key=Enum.KeyCode.Four}))
+		task.wait(0.25)
 		parryBusy=false
 	end)
 end
@@ -856,55 +850,42 @@ do
 	y=rowToggle(pg,y,"自动格挡","autoBlock",function(on) if not on then pcall(releaseF) end end)
 	y=rowToggle(pg,y,"自动弹反","autoParry")
 	y=rowSlider(pg,y,"弹反距离","parryRange",8,80,2,"格")
-	y=rowNote(pg,y,"目标")
 	y=rowToggle(pg,y,"自瞄玩家","aimOn",function(on) if not on then pcall(camUnlock) end end)
 	y=rowSlider(pg,y,"自瞄距离","aimRange",1,100,1,"格")
 	y=rowToggle(pg,y,"自动开大","autoUlt")
 	y=rowToggle(pg,y,"自动放技能","autoSkill")
-	rowNote(pg,y,"")
-end
-
-do
-	local pg=mkPage("auto")
-	local y=2
+	y=rowNote(pg,y,"自动战斗 / 光环")
 	y=rowToggle(pg,y,"自动战斗","farmOn")
 	y=rowCycle(pg,y,"优先目标",function() return {"最近","残血","最高击杀"} end,"farmPrio")
 	y=rowSlider(pg,y,"搜索距离","farmRange",40,1500,10,"格")
 	y=rowSlider(pg,y,"贴身距离","tpOff",1,8,0.5,"格")
-	y=rowNote(pg,y,"光环")
 	y=rowToggle(pg,y,"攻击光环","auraOn")
 	y=rowSlider(pg,y,"光环范围","auraRange",4,40,1,"格")
 	rowNote(pg,y,"")
 end
 
 do
-	local pg=mkPage("move")
+	local pg=mkPage("esp")
+	local y=2
+	y=rowToggle(pg,y,"玩家透视","espOn")
+	y=rowToggle(pg,y,"显示血条","espHp")
+	y=rowToggle(pg,y,"显示距离","espDist")
+	y=rowToggle(pg,y,"高亮目标","hlTarget")
+	rowNote(pg,y,"")
+end
+
+do
+	local pg=mkPage("base")
 	local y=2
 	y=rowToggle(pg,y,"移动速度","spdOn",function(on)
 		local _,_,h=me()
 		if h then h.WalkSpeed=on and S.spd or 16 end
 	end)
 	y=rowSlider(pg,y,"速度值","spd",16,300,2,"")
-	y=rowToggle(pg,y,"跳跃高度","jmpOn",function(on)
-		local _,_,h=me()
-		if h then
-			if on then h.UseJumpPower=true h.JumpPower=S.jmp
-			else h.UseJumpPower=false h.JumpPower=50 end
-		end
-	end)
-	y=rowSlider(pg,y,"跳跃值","jmp",50,400,10,"")
-	y=rowToggle(pg,y,"无限跳跃","infJump")
-	y=rowToggle(pg,y,"解除定身","noStun")
-	y=rowNote(pg,y,"飞行（摇杆移动 · 跳跃键上升 · Ctrl 下潜）")
+	y=rowToggle(pg,y,"防定身","noStun")
 	y=rowToggle(pg,y,"飞行","flyOn",function(on) if not on then pcall(flyStop) end end)
 	y=rowSlider(pg,y,"飞行速度","flySpd",20,300,5,"")
-	rowNote(pg,y,"")
-end
-
-do
-	local pg=mkPage("tp")
-	local y=2
-	y=rowNote(pg,y,"玩家")
+	y=rowNote(pg,y,"传送")
 	y=rowCycle(pg,y,"目标玩家",function()
 		local t={}
 		for _,pl in ipairs(Players:GetPlayers()) do
@@ -919,7 +900,6 @@ do
 	y=rowToggle(pg,y,"跟随玩家","tpFollow",function(on)
 		if on and (S.tpPlayer=="" or not Players:FindFirstChild(S.tpPlayer)) then toastMsg("先选一个玩家") end
 	end)
-	y=rowNote(pg,y,"地标")
 	y=rowCycle(pg,y,"地标点",function()
 		local t={}
 		for _,l in ipairs(LANDS) do t[#t+1]=l[1] end
@@ -949,41 +929,15 @@ do
 		local t=pickTarget(3000,"最近")
 		if t then tpBeside(t) toastMsg("已贴身") else toastMsg("附近没有敌人") end
 	end)
-	rowNote(pg,y,"")
-end
-
-do
-	local pg=mkPage("visual")
-	local y=2
-	y=rowToggle(pg,y,"玩家透视","espOn")
-	y=rowToggle(pg,y,"显示血条","espHp")
-	y=rowToggle(pg,y,"显示距离","espDist")
-	y=rowToggle(pg,y,"高亮目标","hlTarget")
-	rowNote(pg,y,"")
-end
-
-do
-	local pg=mkPage("misc")
-	local y=2
+	y=rowNote(pg,y,"面板")
 	y=rowSlider(pg,y,"面板透明度","panelTr",0,80,5,"%",function(v)
 		pn.BackgroundTransparency=0.03+v/100
-	end)
-	y=rowButton(pg,y,"诊断","检测",function()
-		local r=comm()
-		local ch,root,hum=me()
-		local hp=hum and string.format("%d",math.floor(hum.Health)) or "无"
-		local ok=fire(buildPayload("LeftClick"))
-		task.wait(0.05)
-		fire(buildPayload("LeftClickRelease"))
-		dbg("远程="..commPath.." found="..tostring(r~=nil).." 发包="..tostring(ok).." HP="..hp)
-		toastMsg("远程 "..commPath.." · 发包"..(ok and "成功" or "失败").." · HP "..hp)
 	end)
 	y=rowButton(pg,y,"还原角色","还原",function()
 		if blockHeld then releaseF() end
 		flyStop()
 		if uiSet.flyOn then uiSet.flyOn(false) end
 		if uiSet.spdOn then uiSet.spdOn(false) end
-		if uiSet.jmpOn then uiSet.jmpOn(false) end
 		if uiSet.noStun then uiSet.noStun(false) end
 		if uiSet.autoBlock then uiSet.autoBlock(false) end
 		local _,_,hum=me()
@@ -995,13 +949,10 @@ do
 		toastMsg("已还原角色")
 	end)
 	y=rowButton(pg,y,"卸载面板","卸载",function() unloadAll() end)
-	y=rowNote(pg,y,"弹反和格挡别同时开；技能读快捷栏，大招按 G")
-	y=rowNote(pg,y,"加载入口：wx → 服务器 → 最强战场")
 	rowNote(pg,y,"")
 end
-
 --==== 左栏页签 ====
-local TABS={ {"combat","战斗"}, {"auto","自动"}, {"move","移动"}, {"tp","传送"}, {"visual","视觉"}, {"misc","其他"} }
+local TABS={ {"combat","战斗功能"}, {"esp","ESP"}, {"base","基础功能"} }
 local tabBtns={}
 for i,t in ipairs(TABS) do
 	local b=mk("TextButton",{Size=UDim2.new(1,0,0,26),BackgroundColor3=U.row,BorderSizePixel=0,Text=t[2],Font=Enum.Font.GothamMedium,TextSize=10,TextColor3=U.txt,AutoButtonColor=false,LayoutOrder=i,ZIndex=301},side)
@@ -1110,7 +1061,6 @@ task.spawn(function()
 				if S.hlTarget then want=math.max(want,600) end
 				if want>0 then tgt=pickTarget(want,S.farmPrio) else tgt=nil end
 				if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent and tgt.dist<=S.aimRange then
-					pcall(faceTarget,tgt)
 					pcall(camLock,tgt)
 				else
 					camUnlock()
@@ -1142,7 +1092,7 @@ task.spawn(function()
 				elseif blockHeld and not parryBusy then
 					releaseF()
 				end
-				if S.autoParry and not S.autoBlock and not parryBusy then
+				if S.autoParry and not parryBusy then
 					tryParry()
 				end
 				if S.autoUlt then tryUlt() end
