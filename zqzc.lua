@@ -55,7 +55,7 @@ end)
 local function mk(cls,props,parent)
 	local o=Instance.new(cls)
 	for k,v in pairs(props) do if k~="Parent" then o[k]=v end end
-	if parent then o.Parent=parent end
+	if parent then o.Parent=parent elseif props.Parent then o.Parent=props.Parent end
 	return o
 end
 local function corner(o,r)
@@ -549,428 +549,279 @@ local function hlSync()
 	end
 end
 
---================ 面板 UI ================
-gui=mk("ScreenGui",{Name="ZQZC_Panel",ResetOnSpawn=false,ZIndexBehavior=Enum.ZIndexBehavior.Sibling,DisplayOrder=20},core)
+--================ 面板 UI（照搬 mm2：顶栏 + 左栏页签 + 右功能） ================
+local U={bg=Color3.fromRGB(238,233,223),row=Color3.fromRGB(243,237,227),off=Color3.fromRGB(212,204,191),accent=Color3.fromRGB(190,74,64),txt=Color3.fromRGB(38,38,38),dim=Color3.fromRGB(108,103,95)}
 
-local PX,PY=24,60
-local shadow=mk("Frame",{Name="shadow",Size=UDim2.fromOffset(520,400),Position=UDim2.fromOffset(PX+8,PY+10),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=0.55,BorderSizePixel=0,ZIndex=1},gui)
-corner(shadow,20)
-local main=mk("Frame",{Name="main",Size=UDim2.fromOffset(520,400),Position=UDim2.fromOffset(PX,PY),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0,BorderSizePixel=0,ClipsDescendants=true,ZIndex=2},gui)
-corner(main,16)
-stroke(main,Color3.fromRGB(255,248,235),0.82,1)
-mk("UIGradient",{Rotation=90,Color=ColorSequence.new({
-	ColorSequenceKeypoint.new(0,Color3.fromRGB(24,24,31)),
-	ColorSequenceKeypoint.new(0.5,Color3.fromRGB(13,13,17)),
-	ColorSequenceKeypoint.new(1,Color3.fromRGB(9,9,12)),
-})},main)
+gui=mk("ScreenGui",{Name="ZQZC_Panel",IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=60},core)
+local vp=(WS.CurrentCamera and WS.CurrentCamera.ViewportSize) or Vector2.new(800,360)
+local PW,PH=340,250
+local x0=math.floor((vp.X-PW)/2)
+local y0=math.floor((vp.Y-PH)/2)
+local pn=mk("Frame",{Size=UDim2.fromOffset(PW,PH),Position=UDim2.fromOffset(x0,y0),BackgroundColor3=U.bg,BackgroundTransparency=0.03,BorderSizePixel=0,ZIndex=100},gui)
+mk("UIStroke",{Color=Color3.fromRGB(120,110,98),Transparency=0.5},pn)
+local bar=mk("Frame",{Size=UDim2.new(1,0,0,32),BackgroundTransparency=1,ZIndex=120},pn)
+mk("TextLabel",{Size=UDim2.new(1,-80,1,0),Position=UDim2.fromOffset(14,0),BackgroundTransparency=1,Text="最强战场 · ZEN-NIN",Font=Enum.Font.GothamBold,TextSize=13,TextColor3=U.accent,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=122},bar)
+local minBtn=mk("TextButton",{Size=UDim2.fromOffset(34,32),Position=UDim2.new(1,-68,0.5,0),AnchorPoint=Vector2.new(0,0.5),BackgroundTransparency=1,Text="－",Font=Enum.Font.GothamBold,TextSize=16,TextColor3=U.dim,ZIndex=125},bar)
+local closeBtn=mk("TextButton",{Size=UDim2.fromOffset(34,32),Position=UDim2.new(1,-34,0.5,0),AnchorPoint=Vector2.new(0,0.5),BackgroundTransparency=1,Text="×",Font=Enum.Font.GothamBold,TextSize=18,TextColor3=U.dim,ZIndex=125},bar)
+mk("Frame",{Size=UDim2.new(1,0,0,1),Position=UDim2.fromOffset(0,32),BackgroundColor3=U.off,BackgroundTransparency=0.1,BorderSizePixel=0,ZIndex=118},pn)
+local side=mk("Frame",{Size=UDim2.new(0,74,1,-33),Position=UDim2.fromOffset(0,33),BackgroundColor3=Color3.fromRGB(230,222,210),BorderSizePixel=0,ZIndex=300},pn)
+local slay=Instance.new("UIListLayout") slay.Padding=UDim.new(0,4) slay.SortOrder=Enum.SortOrder.LayoutOrder slay.Parent=side
+local spad=Instance.new("UIPadding") spad.PaddingLeft=UDim.new(0,6) spad.PaddingRight=UDim.new(0,6) spad.PaddingTop=UDim.new(0,6) spad.Parent=side
 
--- 顶栏
-local head=mk("Frame",{Size=UDim2.new(1,0,0,44),BackgroundTransparency=1,Active=true,ZIndex=3},main)
-local logoTile=mk("Frame",{Size=UDim2.fromOffset(28,28),Position=UDim2.fromOffset(14,8),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.7,BorderSizePixel=0,ClipsDescendants=true,ZIndex=4,Parent=head})
-corner(logoTile,9)
-stroke(logoTile,Color3.fromRGB(255,250,240),0.25,1)
-mk("UIGradient",{Rotation=105,Color=ColorSequence.new({
-	ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
-	ColorSequenceKeypoint.new(0.5,Color3.fromRGB(226,226,226)),
-	ColorSequenceKeypoint.new(1,Color3.fromRGB(176,176,176)),
-}),Transparency=NumberSequence.new({
-	NumberSequenceKeypoint.new(0,0.35),
-	NumberSequenceKeypoint.new(0.5,0.8),
-	NumberSequenceKeypoint.new(1,0.65),
-})},logoTile)
-mk("ImageLabel",{Size=UDim2.fromOffset(22,22),Position=UDim2.fromOffset(3,3),BackgroundTransparency=1,Image="rbxassetid://114937044381235",ScaleType=Enum.ScaleType.Fit,ZIndex=5,Parent=logoTile})
-mk("TextLabel",{Size=UDim2.fromOffset(220,18),Position=UDim2.fromOffset(50,7),BackgroundTransparency=1,Text="ZEN-NIN",Font=Enum.Font.GothamBold,TextSize=14,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=4,Parent=head})
-mk("TextLabel",{Size=UDim2.fromOffset(300,14),Position=UDim2.fromOffset(50,24),BackgroundTransparency=1,Text="最强战场 · THE STRONGEST BATTLEGROUNDS",Font=Enum.Font.Gotham,TextSize=9,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=4,Parent=head})
-local headLine=mk("Frame",{Size=UDim2.new(1,-28,0,1),Position=UDim2.fromOffset(14,43),BackgroundColor3=C.accent,BackgroundTransparency=0.6,BorderSizePixel=0,ZIndex=3,Parent=main})
-mk("UIGradient",{Transparency=NumberSequence.new({
-	NumberSequenceKeypoint.new(0,1),
-	NumberSequenceKeypoint.new(0.28,0.35),
-	NumberSequenceKeypoint.new(0.72,0.35),
-	NumberSequenceKeypoint.new(1,1),
-})},headLine)
-
-local function winBtn(txt,order,cb)
-	local b=mk("TextButton",{AnchorPoint=Vector2.new(1,0),Size=UDim2.fromOffset(26,26),Position=UDim2.new(1,-(10+order*30),0,9),BackgroundColor3=C.card,BackgroundTransparency=0.15,BorderSizePixel=0,Text=txt,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.txt,AutoButtonColor=false,ZIndex=5,Parent=head})
-	corner(b,7)
-	b.MouseButton1Click:Connect(function() pcall(cb) end)
-	return b
+--==== 屏幕日志 + 弹条（照搬 mm2） ====
+local DBG={lines={}}
+local function dbg(msg)
+	pcall(function()
+		msg=tostring(msg)
+		print("[ZEN-NIN] "..msg)
+		DBG.lines[#DBG.lines+1]=msg
+		if #DBG.lines>16 then table.remove(DBG.lines,1) end
+		if not DBG.gui then
+			local sg=mk("ScreenGui",{Name="zqzc_dbg",IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=9500},core)
+			local f=mk("Frame",{Size=UDim2.fromOffset(360,170),Position=UDim2.new(0,8,1,-178),BackgroundColor3=Color3.fromRGB(18,18,18),BorderSizePixel=0,ZIndex=9000},sg)
+			mk("UIStroke",{Color=Color3.fromRGB(210,210,210),Transparency=0.35},f)
+			DBG.label=mk("TextLabel",{Size=UDim2.new(1,-26,1,-10),Position=UDim2.fromOffset(8,6),BackgroundTransparency=1,Text="",Font=Enum.Font.Code,TextSize=11,TextColor3=Color3.fromRGB(235,235,235),TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,TextWrapped=true,ZIndex=9001},f)
+			local xb=mk("TextButton",{Size=UDim2.fromOffset(20,20),Position=UDim2.new(1,-23,0,2),BackgroundTransparency=1,Text="×",Font=Enum.Font.GothamBold,TextSize=14,TextColor3=Color3.fromRGB(205,205,205),AutoButtonColor=false,ZIndex=9002},f)
+			xb.MouseButton1Click:Connect(function() pcall(function() sg.Enabled=false end) end)
+			DBG.gui=sg
+		end
+		DBG.gui.Enabled=true
+		DBG.label.Text=table.concat(DBG.lines,"\n")
+	end)
 end
-
--- 顶部横排页签
-local nav=mk("Frame",{Size=UDim2.new(1,-24,0,34),Position=UDim2.fromOffset(12,48),BackgroundTransparency=1,ZIndex=3},main)
-
--- 内容区
-local body=mk("Frame",{Size=UDim2.new(1,-24,1,-102),Position=UDim2.fromOffset(12,90),BackgroundTransparency=1,ZIndex=3},main)
-local scroll=mk("ScrollingFrame",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,BorderSizePixel=0,CanvasSize=UDim2.new(0,0,0,0),ScrollBarThickness=3,ScrollBarImageColor3=C.dim,ScrollBarImageTransparency=0.5,ScrollingDirection=Enum.ScrollingDirection.Y,ClipsDescendants=true,ZIndex=4},body)
-
--- 底部提示
-local toast=mk("TextLabel",{AnchorPoint=Vector2.new(0.5,1),Position=UDim2.new(0.5,0,1,-10),Size=UDim2.fromOffset(340,26),BackgroundColor3=Color3.fromRGB(20,20,26),BackgroundTransparency=0.15,Text="",Font=Enum.Font.GothamMedium,TextSize=10,TextColor3=C.accent,Visible=false,ZIndex=30,Parent=main})
-corner(toast,13)
-local toastToken=0
-local function toastMsg(s)
-	toastToken=toastToken+1
-	local my=toastToken
-	toast.Text=s
-	toast.Visible=true
-	toast.TextTransparency=0
-	toast.BackgroundTransparency=0.15
-	task.spawn(function()
-		task.wait(1.3)
-		if toastToken~=my then return end
-		local info=TweenInfo.new(0.3)
-		TS:Create(toast,info,{TextTransparency=1,BackgroundTransparency=1}):Play()
-		task.wait(0.32)
-		if toastToken==my then toast.Visible=false end
+local function toastMsg(msg)
+	pcall(function()
+		local g=mk("ScreenGui",{IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=7000},core)
+		local f=mk("Frame",{Size=UDim2.fromOffset(168,28),Position=UDim2.new(1,-180,0,58),BackgroundColor3=U.bg,BackgroundTransparency=1,ZIndex=10},g)
+		local s=mk("UIStroke",{Color=Color3.fromRGB(25,25,25),Transparency=1},f)
+		local t=mk("TextLabel",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text=tostring(msg),Font=Enum.Font.GothamMedium,TextSize=10,TextColor3=Color3.fromRGB(190,150,60),TextTransparency=1,ZIndex=11},f)
+		TS:Create(f,TweenInfo.new(0.22),{BackgroundTransparency=0.05}):Play()
+		TS:Create(s,TweenInfo.new(0.22),{Transparency=0}):Play()
+		TS:Create(t,TweenInfo.new(0.22),{TextTransparency=0}):Play()
+		task.delay(2.6,function()
+			TS:Create(f,TweenInfo.new(0.22),{BackgroundTransparency=1}):Play()
+			TS:Create(s,TweenInfo.new(0.22),{Transparency=1}):Play()
+			TS:Create(t,TweenInfo.new(0.22),{TextTransparency=1}):Play()
+		end)
+		task.delay(3.0,function() pcall(function() g:Destroy() end) end)
 	end)
 end
 
---==== 组件 ====
-local function rowCard(parent,y,h)
-	local r=mk("Frame",{Size=UDim2.new(1,-6,0,h),Position=UDim2.fromOffset(0,y),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.12,BorderSizePixel=0,ZIndex=1,Parent=parent})
-	corner(r,11)
-	stroke(r,C.line,0.55,1)
-	mk("UIGradient",{Rotation=90,Color=ColorSequence.new({
-		ColorSequenceKeypoint.new(0,Color3.fromRGB(34,34,42)),
-		ColorSequenceKeypoint.new(1,Color3.fromRGB(23,23,29)),
-	})},r)
-	return r
-end
-
-local function makeSwitch(parent,initial,onChange)
-	local sw=mk("Frame",{Size=UDim2.fromOffset(46,26),Position=UDim2.new(1,-58,0.5,-13),BackgroundColor3=Color3.fromRGB(52,52,62),BorderSizePixel=0,ZIndex=3,Parent=parent})
-	corner(sw,13)
-	local knob=mk("Frame",{Size=UDim2.fromOffset(20,20),Position=UDim2.fromOffset(3,3),BackgroundColor3=Color3.fromRGB(198,196,190),BorderSizePixel=0,ZIndex=4,Parent=sw})
-	corner(knob,10)
-	local hit=mk("TextButton",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=5,Parent=sw})
-	local state=initial and true or false
-	local info=TweenInfo.new(0.15,Enum.EasingStyle.Quad,Enum.EasingDirection.Out)
-	local function render()
-		TS:Create(sw,info,{BackgroundColor3=state and C.accent or Color3.fromRGB(52,52,62)}):Play()
-		TS:Create(knob,info,{Position=UDim2.fromOffset(state and 23 or 3,3),BackgroundColor3=state and Color3.fromRGB(16,16,20) or Color3.fromRGB(198,196,190)}):Play()
-	end
-	local function flip()
-		state=not state
-		render()
-		if onChange then pcall(onChange,state) end
-	end
-	hit.MouseButton1Click:Connect(flip)
-	render()
-	return sw,flip
-end
-
+--==== 控件（mm2 那套：30 高行 + 32×18 开关 + 细滑条） ====
 local uiSet={}
-local uiTile={}
-local function addToggle(parent,y,title,sub,key,onChange)
-	local h=sub and 56 or 44
-	local r=rowCard(parent,y,h)
-	mk("TextLabel",{Size=UDim2.new(1,-84,0,17),Position=UDim2.fromOffset(14,sub and 9 or 13),BackgroundTransparency=1,Text=title,Font=Enum.Font.GothamSemibold,TextSize=13,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=1,Parent=r})
-	if sub then
-		mk("TextLabel",{Size=UDim2.new(1,-84,0,14),Position=UDim2.fromOffset(14,29),BackgroundTransparency=1,Text=sub,Font=Enum.Font.Gotham,TextSize=10,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=1,Parent=r})
+local function rowToggle(page,y,label,key,onChange)
+	local row=mk("TextButton",{Size=UDim2.new(1,0,0,30),Position=UDim2.fromOffset(0,y),BackgroundColor3=U.row,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=130},page)
+	mk("UIStroke",{Color=Color3.fromRGB(150,140,128),Transparency=0.4},row)
+	mk("TextLabel",{Size=UDim2.new(1,-56,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text=label,Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=U.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=131},row)
+	local sw=mk("Frame",{Size=UDim2.fromOffset(32,18),Position=UDim2.new(1,-42,0.5,-9),BackgroundColor3=S[key] and U.accent or U.off,BorderSizePixel=0,ZIndex=131},row)
+	mk("UIStroke",{Color=Color3.fromRGB(95,88,80),Transparency=0.3},sw)
+	local kn=mk("Frame",{Size=UDim2.fromOffset(14,14),Position=UDim2.fromOffset(S[key] and 16 or 2,2),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ZIndex=132},sw)
+	local function render()
+		TS:Create(kn,TweenInfo.new(0.2,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Position=UDim2.fromOffset(S[key] and 16 or 2,2)}):Play()
+		TS:Create(sw,TweenInfo.new(0.2,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundColor3=S[key] and U.accent or U.off}):Play()
 	end
-	local hit=mk("TextButton",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=2,Parent=r})
-	local sw,flip=makeSwitch(r,S[key],function(v)
-		S[key]=v
-		if onChange then pcall(onChange,v) end
-		if uiTile[key] then pcall(uiTile[key]) end
+	row.MouseButton1Click:Connect(function()
+		S[key]=not S[key]
+		render()
+		if onChange then pcall(onChange,S[key]) end
 	end)
-	hit.MouseButton1Click:Connect(function() flip() end)
 	uiSet[key]=function(v)
-		if S[key]~=v then flip() end
+		if S[key]~=v then
+			S[key]=v
+			render()
+			if onChange then pcall(onChange,v) end
+		end
 	end
-	return y+h+8
+	return y+34
 end
 
-local function addSlider(parent,y,title,key,mn,mx,step,unit,cb)
-	local h=60
-	local r=rowCard(parent,y,h)
-	mk("TextLabel",{Size=UDim2.new(1,-110,0,16),Position=UDim2.fromOffset(14,8),BackgroundTransparency=1,Text=title,Font=Enum.Font.GothamSemibold,TextSize=13,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=1,Parent=r})
-	local val=mk("TextLabel",{Size=UDim2.fromOffset(96,16),Position=UDim2.new(1,-110,0,8),BackgroundTransparency=1,Text="",Font=Enum.Font.Code,TextSize=11,TextColor3=C.accent,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=1,Parent=r})
-	local track=mk("Frame",{Size=UDim2.new(1,-28,0,6),Position=UDim2.fromOffset(14,38),BackgroundColor3=Color3.fromRGB(52,52,62),BorderSizePixel=0,ZIndex=2,Parent=r})
-	corner(track,3)
-	local fill=mk("Frame",{Size=UDim2.new(0,0,1,0),BackgroundColor3=C.accent,BorderSizePixel=0,ZIndex=3,Parent=track})
-	corner(fill,3)
-	local knob=mk("Frame",{Size=UDim2.fromOffset(14,14),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0,0,0.5,0),BackgroundColor3=C.txt,BorderSizePixel=0,ZIndex=4,Parent=track})
-	corner(knob,7)
-	local hit=mk("TextButton",{Size=UDim2.new(1,-16,0,28),Position=UDim2.fromOffset(8,27),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=5,Parent=r})
-	local function fmt(v)
-		if unit=="%" then return string.format("%d%%",math.floor(v+0.5)) end
-		if unit=="s" then return string.format("%.2fs",v) end
-		if unit=="格" then return string.format("%d 格",math.floor(v+0.5)) end
-		if step>=1 then return string.format("%d",math.floor(v+0.5)) end
-		if step>=0.1 then return string.format("%.1f",v) end
-		return string.format("%.2f",v)
-	end
+local function fmtVal(v,step,unit)
+	if unit=="%" then return string.format("%d%%",math.floor(v+0.5)) end
+	if unit=="s" then return string.format("%.2fs",v) end
+	if unit=="格" then return string.format("%d 格",math.floor(v+0.5)) end
+	if step>=1 then return string.format("%d",math.floor(v+0.5)) end
+	if step>=0.1 then return string.format("%.1f",v) end
+	return string.format("%.2f",v)
+end
+
+local function rowSlider(page,y,label,key,mn,mx,step,unit,cb)
+	local row=mk("TextButton",{Size=UDim2.new(1,0,0,28),Position=UDim2.fromOffset(0,y),BackgroundColor3=U.row,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=130},page)
+	mk("UIStroke",{Color=Color3.fromRGB(150,140,128),Transparency=0.4},row)
+	mk("TextLabel",{Size=UDim2.new(1,-84,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text=label,Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=U.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=131},row)
+	local val=mk("TextLabel",{Size=UDim2.fromOffset(70,28),Position=UDim2.new(1,-72,0,0),BackgroundTransparency=1,Text="",Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=U.accent,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=131},row)
+	local trk=mk("TextButton",{Size=UDim2.new(1,-20,0,14),Position=UDim2.fromOffset(10,y+32),BackgroundColor3=U.off,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=130},page)
+	mk("UIStroke",{Color=Color3.fromRGB(95,88,80),Transparency=0.35},trk)
+	local fill=mk("Frame",{Size=UDim2.new(0,0,1,0),BackgroundColor3=U.accent,BorderSizePixel=0,ZIndex=131},trk)
+	local grip=mk("Frame",{Size=UDim2.fromOffset(16,16),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.new(0,0,0.5,0),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ZIndex=132},trk)
 	local function set(v,notify)
-		v=math.clamp(v,mn,mx)
+		v=math.clamp(tonumber(v) or mn,mn,mx)
 		if step and step>0 then v=math.floor((v-mn)/step+0.5)*step+mn end
 		S[key]=v
-		local a=(v-mn)/(mx-mn)
-		fill.Size=UDim2.new(a,0,1,0)
-		knob.Position=UDim2.new(a,0,0.5,0)
-		val.Text=fmt(v)
+		local f=(v-mn)/(mx-mn)
+		fill.Size=UDim2.new(f,0,1,0)
+		grip.Position=UDim2.new(f,0,0.5,0)
+		val.Text=fmtVal(v,step,unit)
 		if notify and cb then pcall(cb,v) end
 	end
-	local dragging=false
-	local lastX=nil
-	local function fromX(px)
-		local ap=track.AbsolutePosition
-		local aw=track.AbsoluteSize.X
-		if aw<1 then return end
-		set(mn+math.clamp((px-ap.X)/aw,0,1)*(mx-mn),true)
+	local drag=false
+	local function fromX(x)
+		local ax=trk.AbsolutePosition.X
+		local aw=math.max(trk.AbsoluteSize.X,1)
+		set(mn+math.clamp((x-ax)/aw,0,1)*(mx-mn),true)
 	end
-	hit.InputBegan:Connect(function(ip)
-		if ip.UserInputType==Enum.UserInputType.MouseButton1 or ip.UserInputType==Enum.UserInputType.Touch then
-			dragging=true
-			lastX=ip.Position.X
-			fromX(ip.Position.X)
+	trk.InputBegan:Connect(function(i)
+		if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+			drag=true fromX(i.Position.X)
 		end
 	end)
-	UIS.InputChanged:Connect(function(ip)
-		if dragging and (ip.UserInputType==Enum.UserInputType.MouseMovement or ip.UserInputType==Enum.UserInputType.Touch) then
-			fromX(ip.Position.X)
+	UIS.InputChanged:Connect(function(i)
+		if drag and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then
+			fromX(i.Position.X)
 		end
 	end)
-	UIS.InputEnded:Connect(function(ip)
-		if ip.UserInputType==Enum.UserInputType.MouseButton1 or ip.UserInputType==Enum.UserInputType.Touch then
-			dragging=false
-		end
-	end)
+	UIS.InputEnded:Connect(function() drag=false end)
 	uiSet[key]=function(v) set(v,false) end
 	set(S[key] or mn,false)
-	return y+h+8
+	return y+54
 end
 
-local dropClose={}
-local function closeAllDropdowns()
-	for _,f in pairs(dropClose) do pcall(f) end
-end
-local function addDropdown(parent,y,title,getOpts,key,onChange)
-	local h=50
-	local r=rowCard(parent,y,h)
-	mk("TextLabel",{Size=UDim2.new(1,-190,0,16),Position=UDim2.fromOffset(14,17),BackgroundTransparency=1,Text=title,Font=Enum.Font.GothamSemibold,TextSize=13,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=1,Parent=r})
-	local btn=mk("TextButton",{AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-12,0.5,0),Size=UDim2.fromOffset(160,30),BackgroundColor3=C.card2,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=3,Parent=r})
-	corner(btn,8)
-	local btxt=mk("TextLabel",{Size=UDim2.new(1,-26,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text="",Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=4,Parent=btn})
-	mk("TextLabel",{Size=UDim2.fromOffset(16,30),Position=UDim2.new(1,-18,0,0),BackgroundTransparency=1,Text="▼",Font=Enum.Font.GothamBold,TextSize=8,TextColor3=C.dim,ZIndex=4,Parent=btn})
-	local popup=nil
-	local backdrop=nil
-	local function renderLabel()
+local function rowCycle(page,y,label,optsFn,key,onChange)
+	local row=mk("TextButton",{Size=UDim2.new(1,0,0,30),Position=UDim2.fromOffset(0,y),BackgroundColor3=U.row,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=130},page)
+	mk("UIStroke",{Color=Color3.fromRGB(150,140,128),Transparency=0.4},row)
+	mk("TextLabel",{Size=UDim2.new(1,-100,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text=label,Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=U.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=131},row)
+	local val=mk("TextLabel",{Size=UDim2.fromOffset(88,30),Position=UDim2.new(1,-90,0,0),BackgroundTransparency=1,Text="",Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=U.accent,TextXAlignment=Enum.TextXAlignment.Right,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=131},row)
+	local function render()
 		local v=S[key]
-		btxt.Text=(v==nil or v=="") and "—" or tostring(v)
+		val.Text=(v==nil or v=="") and "—" or tostring(v)
 	end
-	local function close()
-		if popup then popup:Destroy() popup=nil end
-		if backdrop then backdrop:Destroy() backdrop=nil end
-	end
-	local function open()
-		if popup then close() return end
-		local opts=getOpts and getOpts() or {}
-		if #opts==0 then opts={"（空）"} end
-		backdrop=mk("TextButton",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=40,Parent=main})
-		backdrop.MouseButton1Click:Connect(close)
-		local rowH=28
-		local show=math.min(#opts,8)
-		local ph=show*rowH+8
-		local px=btn.AbsolutePosition.X-main.AbsolutePosition.X
-		local py=btn.AbsolutePosition.Y-main.AbsolutePosition.Y+btn.AbsoluteSize.Y+4
-		local maxX=main.AbsoluteSize.X-160-8
-		if px>maxX then px=maxX end
-		if px<8 then px=8 end
-		local maxY=main.AbsoluteSize.Y-ph-8
-		if py>maxY then py=maxY end
-		if py<8 then py=8 end
-		popup=mk("Frame",{Size=UDim2.fromOffset(160,ph),Position=UDim2.fromOffset(px,py),BackgroundColor3=Color3.fromRGB(22,22,28),BorderSizePixel=0,ZIndex=42,Parent=main})
-		corner(popup,10)
-		stroke(popup,C.line,0.4,1)
-		local sc=mk("ScrollingFrame",{Size=UDim2.new(1,-8,1,-8),Position=UDim2.fromOffset(4,4),BackgroundTransparency=1,BorderSizePixel=0,CanvasSize=UDim2.new(0,0,0,#opts*rowH),ScrollBarThickness=2,ScrollBarImageColor3=C.dim,ScrollBarImageTransparency=0.4,Parent=popup})
+	row.MouseButton1Click:Connect(function()
+		local opts=optsFn and optsFn() or {}
+		if #opts==0 then return end
+		local idx=0
 		for i,o in ipairs(opts) do
-			local sel=(S[key]==o)
-			local t=mk("TextButton",{Size=UDim2.new(1,-4,0,rowH-4),Position=UDim2.fromOffset(2,(i-1)*rowH+2),BackgroundColor3=sel and C.card2 or Color3.fromRGB(22,22,28),BackgroundTransparency=sel and 0.1 or 0.55,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=43,Parent=sc})
-			corner(t,6)
-			mk("TextLabel",{Size=UDim2.new(1,-14,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text=tostring(o),Font=Enum.Font.GothamMedium,TextSize=12,TextColor3=sel and C.accent or C.txt,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=44,Parent=t})
-			local val=o
-			t.MouseButton1Click:Connect(function()
-				S[key]=val
-				renderLabel()
-				close()
-				if onChange then pcall(onChange,val) end
-			end)
+			if o==S[key] then idx=i break end
 		end
-	end
-	btn.MouseButton1Click:Connect(open)
-	dropClose[key]=close
-	renderLabel()
-	uiSet[key]=function(v)
-		S[key]=v
-		renderLabel()
-	end
-	return y+h+8
-end
-
-local function addButton(parent,y,title,sub,btnText,cb)
-	local h=sub and 54 or 44
-	local r=rowCard(parent,y,h)
-	mk("TextLabel",{Size=UDim2.new(1,-120,0,17),Position=UDim2.fromOffset(14,sub and 9 or 13),BackgroundTransparency=1,Text=title,Font=Enum.Font.GothamSemibold,TextSize=13,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=1,Parent=r})
-	if sub then
-		mk("TextLabel",{Size=UDim2.new(1,-120,0,14),Position=UDim2.fromOffset(14,29),BackgroundTransparency=1,Text=sub,Font=Enum.Font.Gotham,TextSize=10,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=1,Parent=r})
-	end
-	local b=mk("TextButton",{AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-12,0.5,0),Size=UDim2.fromOffset(92,30),BackgroundColor3=C.accent,BorderSizePixel=0,Text=btnText,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=Color3.fromRGB(18,14,8),AutoButtonColor=false,ZIndex=3,Parent=r})
-	corner(b,8)
-	b.MouseButton1Click:Connect(function() pcall(cb) end)
-	return y+h+8
-end
-
-local function addSection(parent,y,text)
-	mk("TextLabel",{Size=UDim2.new(1,-6,0,16),Position=UDim2.fromOffset(2,y),BackgroundTransparency=1,Text=text,Font=Enum.Font.GothamBold,TextSize=11,TextColor3=C.accent,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=1,Parent=parent})
-	return y+22
-end
-
-local function addText(parent,y,text)
-	local n=1
-	for _ in string.gmatch(text,"\n") do n=n+1 end
-	local h=n*16+6
-	mk("TextLabel",{Size=UDim2.new(1,-6,0,h),Position=UDim2.fromOffset(2,y),BackgroundTransparency=1,Text=text,Font=Enum.Font.Gotham,TextSize=10,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,TextWrapped=true,ZIndex=1,Parent=parent})
-	return y+h+6
-end
-
--- 快捷开关磁贴（两列）
-local function addQuickRow(parent,y,items)
-	local h=62
-	for c=1,2 do
-		local item=items[c]
-		if item then
-			local key,title=item[1],item[2]
-			local t=mk("TextButton",{Size=UDim2.new(0.5,-5,0,h),Position=UDim2.new((c-1)*0.5,(c-1)*6,0,y),BackgroundColor3=Color3.fromRGB(26,26,33),BackgroundTransparency=0.25,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=2,Parent=parent})
-			corner(t,12)
-			local st=stroke(t,C.line,0.55,1)
-			local dot=mk("Frame",{Size=UDim2.fromOffset(6,6),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(16,19),BackgroundColor3=Color3.fromRGB(84,82,78),BorderSizePixel=0,ZIndex=4,Parent=t})
-			corner(dot,3)
-			mk("TextLabel",{Size=UDim2.new(1,-64,0,16),Position=UDim2.fromOffset(26,11),BackgroundTransparency=1,Text=title,Font=Enum.Font.GothamSemibold,TextSize=13,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=3,Parent=t})
-			local stt=mk("TextLabel",{Size=UDim2.fromOffset(40,16),Position=UDim2.new(1,-48,0,11),BackgroundTransparency=1,Text="OFF",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=3,Parent=t})
-			local bar=mk("Frame",{Size=UDim2.new(1,-24,0,3),Position=UDim2.fromOffset(12,46),BackgroundColor3=Color3.fromRGB(52,52,62),BorderSizePixel=0,ZIndex=3,Parent=t})
-			corner(bar,2)
-			local function render()
-				local on=S[key] and true or false
-				t.BackgroundColor3=on and Color3.fromRGB(54,43,22) or Color3.fromRGB(26,26,33)
-				t.BackgroundTransparency=on and 0.05 or 0.25
-				st.Color=on and C.accent or C.line
-				st.Transparency=on and 0.25 or 0.55
-				stt.Text=on and "ON" or "OFF"
-				stt.TextColor3=on and C.accent or C.dim
-				dot.BackgroundColor3=on and C.accent or Color3.fromRGB(84,82,78)
-				bar.BackgroundColor3=on and Color3.fromRGB(122,96,56) or Color3.fromRGB(52,52,62)
-			end
-			uiTile[key]=render
-			t.MouseButton1Click:Connect(function()
-				local f=uiSet[key]
-				if f then f(not S[key]) else S[key]=not S[key] render() end
-			end)
-			render()
-		end
-	end
-	return y+h+8
-end
-
---==== 页签 ====
-local TABS={
-	{k="combat",n="战斗"},
-	{k="auto",n="自动"},
-	{k="move",n="移动"},
-	{k="tp",n="传送"},
-	{k="visual",n="视觉"},
-	{k="misc",n="其他"},
-}
-local pages={}
-local function buildPage(k,fn)
-	local p=mk("Frame",{Size=UDim2.new(1,-6,0,0),Position=UDim2.fromOffset(0,0),BackgroundTransparency=1,Visible=false,Parent=scroll})
-	pages[k]=p
-	fn(p)
-end
-
-buildPage("combat",function(p)
-	local y=2
-	y=addSection(p,y,"快捷开关")
-	y=addQuickRow(p,y,{{"autoM1","自动攻击"},{"autoParry","自动弹反"}})
-	y=addQuickRow(p,y,{{"autoBlock","自动格挡"},{"aimOn","自瞄玩家"}})
-	y=addSection(p,y,"攻击")
-	y=addToggle(p,y,"自动攻击","按间隔连打 M1 · 方向跟随自瞄","autoM1")
-	y=addSlider(p,y,"攻击间隔","m1Int",0.12,0.60,0.02,"s")
-	y=addToggle(p,y,"自动格挡","持续按住 F 防御","autoBlock",function(on)
-		if not on then pcall(releaseF) end
+		local nv=opts[(idx%#opts)+1]
+		S[key]=nv
+		render()
+		if onChange then pcall(onChange,nv) end
 	end)
-	y=addToggle(p,y,"自动弹反","检测对手起手瞬间按 F","autoParry")
-	y=addSlider(p,y,"弹反距离","parryRange",8,80,2,"格")
-	y=addSection(p,y,"目标")
-	y=addToggle(p,y,"自瞄玩家","M1 方向强制对准最近对手（360°）","aimOn")
-	y=addSlider(p,y,"自瞄距离","aimRange",20,600,10,"格")
-	y=addToggle(p,y,"自动开大","能量满 100 自动按 G","autoUlt")
-	y=addToggle(p,y,"自动放技能","自动按快捷栏里可用的技能","autoSkill")
-	p.Size=UDim2.new(1,-6,0,y+4)
-end)
+	uiSet[key]=function(v) S[key]=v render() end
+	render()
+	return y+34
+end
 
-buildPage("auto",function(p)
-	local y=2
-	y=addSection(p,y,"自动战斗")
-	y=addToggle(p,y,"自动战斗","瞬移到目标身侧 · 连击（配技能/大招）","farmOn")
-	y=addDropdown(p,y,"优先目标",function() return {"最近","残血","最高击杀"} end,"farmPrio")
-	y=addSlider(p,y,"搜索距离","farmRange",40,1500,10,"格")
-	y=addSlider(p,y,"贴身距离","tpOff",1,8,0.5,"格")
-	y=addSection(p,y,"光环")
-	y=addToggle(p,y,"攻击光环","进入范围才打，不追人","auraOn")
-	y=addSlider(p,y,"光环范围","auraRange",4,40,1,"格")
-	p.Size=UDim2.new(1,-6,0,y+4)
-end)
+local function rowButton(page,y,label,act,cb)
+	local row=mk("TextButton",{Size=UDim2.new(1,0,0,30),Position=UDim2.fromOffset(0,y),BackgroundColor3=U.row,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=130},page)
+	mk("UIStroke",{Color=Color3.fromRGB(150,140,128),Transparency=0.4},row)
+	mk("TextLabel",{Size=UDim2.new(1,-70,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text=label,Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=U.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=131},row)
+	mk("TextLabel",{Size=UDim2.fromOffset(56,30),Position=UDim2.new(1,-58,0,0),BackgroundTransparency=1,Text=act,Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=U.accent,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=131},row)
+	row.MouseButton1Click:Connect(function() pcall(cb) end)
+	return y+34
+end
 
-buildPage("move",function(p)
+local function rowNote(page,y,text)
+	mk("TextLabel",{Size=UDim2.new(1,0,0,16),Position=UDim2.fromOffset(10,y),BackgroundTransparency=1,Text=text,Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=U.dim,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=131},page)
+	return y+18
+end
+
+local function unloadAll()
+	if blockHeld then pcall(releaseF) end
+	pcall(flyStop)
+	for _,e in ipairs(espList) do
+		if e.bb then pcall(function() e.bb:Destroy() end) end
+	end
+	if hlInst then pcall(function() hlInst:Destroy() end) hlInst=nil end
+	pcall(function() if DBG.gui then DBG.gui:Destroy() end end)
+	pcall(function() gui:Destroy() end)
+end
+
+--==== 页面 ====
+local pages={}
+local function mkPage(k)
+	local pg=mk("ScrollingFrame",{Size=UDim2.new(1,-84,1,-44),Position=UDim2.fromOffset(80,38),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=2,ScrollBarImageColor3=U.off,CanvasSize=UDim2.new(0,0,0,0),AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollingDirection=Enum.ScrollingDirection.Y,ZIndex=108,Visible=false},pn)
+	pages[k]=pg
+	return pg
+end
+
+do
+	local pg=mkPage("combat")
 	local y=2
-	y=addSection(p,y,"基础")
-	y=addToggle(p,y,"移动速度","","spdOn",function(on)
+	y=rowToggle(pg,y,"自动攻击","autoM1")
+	y=rowSlider(pg,y,"攻击间隔","m1Int",0.12,0.60,0.02,"s")
+	y=rowToggle(pg,y,"自动格挡","autoBlock",function(on) if not on then pcall(releaseF) end end)
+	y=rowToggle(pg,y,"自动弹反","autoParry")
+	y=rowSlider(pg,y,"弹反距离","parryRange",8,80,2,"格")
+	y=rowNote(pg,y,"目标")
+	y=rowToggle(pg,y,"自瞄玩家","aimOn")
+	y=rowSlider(pg,y,"自瞄距离","aimRange",20,600,10,"格")
+	y=rowToggle(pg,y,"自动开大","autoUlt")
+	y=rowToggle(pg,y,"自动放技能","autoSkill")
+	rowNote(pg,y,"")
+end
+
+do
+	local pg=mkPage("auto")
+	local y=2
+	y=rowToggle(pg,y,"自动战斗","farmOn")
+	y=rowCycle(pg,y,"优先目标",function() return {"最近","残血","最高击杀"} end,"farmPrio")
+	y=rowSlider(pg,y,"搜索距离","farmRange",40,1500,10,"格")
+	y=rowSlider(pg,y,"贴身距离","tpOff",1,8,0.5,"格")
+	y=rowNote(pg,y,"光环")
+	y=rowToggle(pg,y,"攻击光环","auraOn")
+	y=rowSlider(pg,y,"光环范围","auraRange",4,40,1,"格")
+	rowNote(pg,y,"")
+end
+
+do
+	local pg=mkPage("move")
+	local y=2
+	y=rowToggle(pg,y,"移动速度","spdOn",function(on)
 		local _,_,h=me()
 		if h then h.WalkSpeed=on and S.spd or 16 end
 	end)
-	y=addSlider(p,y,"速度值","spd",16,300,2,"")
-	y=addToggle(p,y,"跳跃高度","","jmpOn",function(on)
+	y=rowSlider(pg,y,"速度值","spd",16,300,2,"")
+	y=rowToggle(pg,y,"跳跃高度","jmpOn",function(on)
 		local _,_,h=me()
 		if h then
 			if on then h.UseJumpPower=true h.JumpPower=S.jmp
 			else h.UseJumpPower=false h.JumpPower=50 end
 		end
 	end)
-	y=addSlider(p,y,"跳跃值","jmp",50,400,10,"")
-	y=addToggle(p,y,"无限跳跃","空中可再次起跳","infJump")
-	y=addToggle(p,y,"解除定身","持续清除 Freeze / ComboStun","noStun")
-	y=addSection(p,y,"飞行")
-	y=addToggle(p,y,"飞行","摇杆移动 · 空格/跳跃键上升 · Ctrl 下潜","flyOn",function(on)
-		if not on then flyStop() end
-	end)
-	y=addSlider(p,y,"飞行速度","flySpd",20,300,5,"")
-	p.Size=UDim2.new(1,-6,0,y+4)
-end)
+	y=rowSlider(pg,y,"跳跃值","jmp",50,400,10,"")
+	y=rowToggle(pg,y,"无限跳跃","infJump")
+	y=rowToggle(pg,y,"解除定身","noStun")
+	y=rowNote(pg,y,"飞行（摇杆移动 · 跳跃键上升 · Ctrl 下潜）")
+	y=rowToggle(pg,y,"飞行","flyOn",function(on) if not on then pcall(flyStop) end end)
+	y=rowSlider(pg,y,"飞行速度","flySpd",20,300,5,"")
+	rowNote(pg,y,"")
+end
 
-buildPage("tp",function(p)
+do
+	local pg=mkPage("tp")
 	local y=2
-	y=addSection(p,y,"玩家")
-	y=addDropdown(p,y,"目标玩家",function()
+	y=rowNote(pg,y,"玩家")
+	y=rowCycle(pg,y,"目标玩家",function()
 		local t={}
 		for _,pl in ipairs(Players:GetPlayers()) do
 			if pl~=LP then t[#t+1]=pl.Name end
 		end
 		return t
 	end,"tpPlayer")
-	y=addButton(p,y,"传送到玩家","","传送",function()
+	y=rowButton(pg,y,"传送到玩家","传送",function()
 		local pl=S.tpPlayer~="" and Players:FindFirstChild(S.tpPlayer) or nil
 		if pl then tpToPlayer(pl) toastMsg("已传送到 "..pl.Name) else toastMsg("先选一个玩家") end
 	end)
-	y=addToggle(p,y,"跟随玩家","持续跟在所选玩家身侧","tpFollow",function(on)
+	y=rowToggle(pg,y,"跟随玩家","tpFollow",function(on)
 		if on and (S.tpPlayer=="" or not Players:FindFirstChild(S.tpPlayer)) then toastMsg("先选一个玩家") end
 	end)
-	y=addSection(p,y,"地标")
-	y=addDropdown(p,y,"地标点",function()
+	y=rowNote(pg,y,"地标")
+	y=rowCycle(pg,y,"地标点",function()
 		local t={}
 		for _,l in ipairs(LANDS) do t[#t+1]=l[1] end
 		return t
 	end,"land")
-	y=addButton(p,y,"传送到地标","","传送",function()
+	y=rowButton(pg,y,"传送到地标","传送",function()
 		local root=myRoot()
 		if not root then return end
 		for _,l in ipairs(LANDS) do
@@ -982,52 +833,48 @@ buildPage("tp",function(p)
 		end
 		toastMsg("先选一个地标")
 	end)
-	y=addButton(p,y,"标记原位","记录当前位置","标记",function()
+	y=rowButton(pg,y,"标记原位","标记",function()
 		local root=myRoot()
 		if root then markedCF=root.CFrame toastMsg("已标记原位") end
 	end)
-	y=addButton(p,y,"回到原位","回到上次标记的位置","回去",function()
+	y=rowButton(pg,y,"回到原位","回去",function()
 		local root=myRoot()
 		if root and markedCF then root.CFrame=markedCF toastMsg("已回到原位") else toastMsg("还没有标记") end
 	end)
-	y=addButton(p,y,"传送到最近敌人","","过去",function()
+	y=rowButton(pg,y,"传送到最近敌人","过去",function()
 		local t=pickTarget(3000,"最近")
 		if t then tpBeside(t) toastMsg("已贴身") else toastMsg("附近没有敌人") end
 	end)
-	p.Size=UDim2.new(1,-6,0,y+4)
-end)
+	rowNote(pg,y,"")
+end
 
-buildPage("visual",function(p)
+do
+	local pg=mkPage("visual")
 	local y=2
-	y=addSection(p,y,"透视")
-	y=addToggle(p,y,"玩家透视","头顶显示名字 / 血条 / 距离","espOn")
-	y=addToggle(p,y,"显示血条","","espHp")
-	y=addToggle(p,y,"显示距离","","espDist")
-	y=addToggle(p,y,"高亮目标","给当前锁定的目标描边","hlTarget")
-	p.Size=UDim2.new(1,-6,0,y+4)
-end)
+	y=rowToggle(pg,y,"玩家透视","espOn")
+	y=rowToggle(pg,y,"显示血条","espHp")
+	y=rowToggle(pg,y,"显示距离","espDist")
+	y=rowToggle(pg,y,"高亮目标","hlTarget")
+	rowNote(pg,y,"")
+end
 
-buildPage("misc",function(p)
+do
+	local pg=mkPage("misc")
 	local y=2
-	y=addSection(p,y,"面板")
-	y=addSlider(p,y,"面板透明度","panelTr",0,80,5,"%",function(v)
-		main.BackgroundTransparency=v/100
+	y=rowSlider(pg,y,"面板透明度","panelTr",0,80,5,"%",function(v)
+		pn.BackgroundTransparency=0.03+v/100
 	end)
-	y=addButton(p,y,"诊断","检查 Communicate 远程 / 角色 / 坐标","检测",function()
+	y=rowButton(pg,y,"诊断","检测",function()
 		local r=comm()
 		local ch,root,hum=me()
 		local hp=hum and string.format("%d",math.floor(hum.Health)) or "无"
-		local pos="无"
-		if root then
-			pos=string.format("%d,%d,%d",math.floor(root.Position.X),math.floor(root.Position.Y),math.floor(root.Position.Z))
-		end
 		local ok=fire({Goal="LeftClick"})
 		task.wait(0.05)
 		fire({Goal="LeftClickRelease"})
-		print("[ZEN-NIN] comm=",commPath,"found=",r~=nil,"fire=",ok,"char=",ch and ch.Name,"hp=",hp,"pos=",pos)
+		dbg("远程="..commPath.." found="..tostring(r~=nil).." 发包="..tostring(ok).." HP="..hp)
 		toastMsg("远程 "..commPath.." · 发包"..(ok and "成功" or "失败").." · HP "..hp)
 	end)
-	y=addButton(p,y,"还原角色","恢复速度/跳跃/飞行 · 停止格挡","还原",function()
+	y=rowButton(pg,y,"还原角色","还原",function()
 		if blockHeld then releaseF() end
 		flyStop()
 		if uiSet.flyOn then uiSet.flyOn(false) end
@@ -1043,150 +890,79 @@ buildPage("misc",function(p)
 		end
 		toastMsg("已还原角色")
 	end)
-	y=addButton(p,y,"卸载面板","关闭脚本并还原","卸载",function()
-		if blockHeld then releaseF() end
-		flyStop()
-		for _,e in ipairs(espList) do if e.bb then e.bb:Destroy() end end
-		if hlInst then hlInst:Destroy() hlInst=nil end
-		pcall(function() shadow:Destroy() end)
-		pcall(function() gui:Destroy() end)
-	end)
-	y=addSection(p,y,"说明")
-	y=addText(p,y,"· 自动弹反与自动格挡别同时开，开格挡时弹反不生效\n· 技能读快捷栏，大招按 G（能量 100）\n· 加载入口：wx → 服务器 → 最强战场")
-	p.Size=UDim2.new(1,-6,0,y+4)
-end)
-
---==== 页签按钮（横排胶囊） ====
-local selectTab
-local tabBtns={}
-local TABW,TABGAP=77,6
-for i,t in ipairs(TABS) do
-	local b=mk("TextButton",{Size=UDim2.fromOffset(TABW,34),Position=UDim2.fromOffset(2+(i-1)*(TABW+TABGAP),0),BackgroundColor3=C.card,BackgroundTransparency=0.55,BorderSizePixel=0,Text="",AutoButtonColor=false,ZIndex=3,Parent=nav})
-	corner(b,10)
-	local lab=mk("TextLabel",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Text=t.n,Font=Enum.Font.GothamSemibold,TextSize=13,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Center,ZIndex=4,Parent=b})
-	local info={bg=b,lab=lab,on=false}
-	tabBtns[t.k]=info
-	b.MouseEnter:Connect(function()
-		if not info.on then
-			b.BackgroundTransparency=0.3
-			lab.TextColor3=C.txt
-		end
-	end)
-	b.MouseLeave:Connect(function()
-		if not info.on then
-			b.BackgroundTransparency=0.55
-			lab.TextColor3=C.dim
-		end
-	end)
-	b.MouseButton1Click:Connect(function() if selectTab then selectTab(t.k) end end)
+	y=rowButton(pg,y,"卸载面板","卸载",function() unloadAll() end)
+	y=rowNote(pg,y,"弹反和格挡别同时开；技能读快捷栏，大招按 G")
+	y=rowNote(pg,y,"加载入口：wx → 服务器 → 最强战场")
+	rowNote(pg,y,"")
 end
-function selectTab(k)
+
+--==== 左栏页签 ====
+local TABS={ {"combat","战斗"}, {"auto","自动"}, {"move","移动"}, {"tp","传送"}, {"visual","视觉"}, {"misc","其他"} }
+local tabBtns={}
+for i,t in ipairs(TABS) do
+	local b=mk("TextButton",{Size=UDim2.new(1,0,0,26),BackgroundColor3=U.row,BorderSizePixel=0,Text=t[2],Font=Enum.Font.GothamMedium,TextSize=10,TextColor3=U.txt,AutoButtonColor=false,LayoutOrder=i,ZIndex=301},side)
+	tabBtns[t[1]]=b
+end
+local function showPage(k)
 	for tk,b in pairs(tabBtns) do
 		local on=(tk==k)
-		b.on=on
-		b.bg.BackgroundTransparency=on and 0 or 0.55
-		b.bg.BackgroundColor3=on and C.accent or C.card
-		b.lab.TextColor3=on and Color3.fromRGB(20,15,8) or C.dim
+		b.BackgroundColor3=on and U.accent or U.row
+		b.TextColor3=on and Color3.new(1,1,1) or U.txt
 	end
 	for tk,pg in pairs(pages) do pg.Visible=(tk==k) end
-	local pg=pages[k]
-	if pg then scroll.CanvasSize=UDim2.new(0,0,0,pg.Size.Y.Offset+8) end
-	scroll.CanvasPosition=Vector2.zero
-	closeAllDropdowns()
+end
+for tk,b in pairs(tabBtns) do
+	b.MouseButton1Click:Connect(function() showPage(tk) end)
 end
 
---==== 拖动 ====
-local function makeDrag(handle,frame,withShadow,state)
-	local dragging=false
-	local bx,by,sx,sy=0,0,0,0
-	handle.InputBegan:Connect(function(ip)
-		if ip.UserInputType==Enum.UserInputType.MouseButton1 or ip.UserInputType==Enum.UserInputType.Touch then
-			dragging=true
-			if state then state.moved=false end
-			bx=frame.Position.X.Offset
-			by=frame.Position.Y.Offset
-			sx=ip.Position.X
-			sy=ip.Position.Y
-			ip.Changed:Connect(function()
-				if ip.UserInputState==Enum.UserInputState.End then dragging=false end
-			end)
-		end
-	end)
-	UIS.InputChanged:Connect(function(ip)
-		if dragging and (ip.UserInputType==Enum.UserInputType.MouseMovement or ip.UserInputType==Enum.UserInputType.Touch) then
-			local dx=ip.Position.X-sx
-			local dy=ip.Position.Y-sy
-			if state and (math.abs(dx)>6 or math.abs(dy)>6) then state.moved=true end
-			local nx=bx+dx
-			local ny=by+dy
-			frame.Position=UDim2.fromOffset(nx,ny)
-			if withShadow and shadow then
-				shadow.Position=UDim2.fromOffset(nx+8,ny+10)
-			end
-		end
-	end)
-end
+--==== 收起图标（mm2 同款圆玻璃，里面换成 Z 素材） ====
+local iconPos=Vector2.new(12,12)
+local holder=mk("Frame",{Name="iconHolder",Size=UDim2.fromOffset(64,64),Position=UDim2.fromOffset(iconPos.X,iconPos.Y),BackgroundTransparency=1,ZIndex=900,Visible=false},gui)
+local hit=mk("TextButton",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text="",AutoButtonColor=false,Active=true,Selectable=true,ZIndex=901},holder)
+local ib=mk("TextButton",{Size=UDim2.fromOffset(36,36),Position=UDim2.fromScale(0.5,0.5),AnchorPoint=Vector2.new(0.5,0.5),BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=0.45,Text="",AutoButtonColor=false,Active=false,ClipsDescendants=true,ZIndex=902},holder)
+mk("UICorner",{CornerRadius=UDim.new(1,0)},ib)
+mk("UIStroke",{Color=Color3.fromRGB(255,255,255),Transparency=0.25,Thickness=1.5},ib)
+mk("UIGradient",{Rotation=125,Color=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(190,205,225))},ib)
+mk("ImageLabel",{Size=UDim2.fromOffset(26,26),Position=UDim2.fromScale(0.5,0.5),AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1,Image="rbxassetid://114937044381235",ScaleType=Enum.ScaleType.Fit,ZIndex=903},ib)
+local holderScale=Instance.new("UIScale") holderScale.Scale=1 holderScale.Parent=holder
 
---==== 收起图标（液态玻璃 + 扫光 + 上传的 Z logo） ====
-local icon=mk("TextButton",{Name="ZQZC_Icon",Size=UDim2.fromOffset(52,52),Position=UDim2.fromOffset(PX,PY),BackgroundColor3=Color3.new(1,1,1),BackgroundTransparency=0.68,BorderSizePixel=0,Text="",AutoButtonColor=false,Visible=false,ClipsDescendants=true,ZIndex=6,Parent=gui})
-corner(icon,16)
-stroke(icon,Color3.fromRGB(255,255,255),0.08,1)
-mk("UIGradient",{Rotation=105,Color=ColorSequence.new({
-	ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),
-	ColorSequenceKeypoint.new(0.5,Color3.fromRGB(226,226,226)),
-	ColorSequenceKeypoint.new(1,Color3.fromRGB(176,176,176)),
-}),Transparency=NumberSequence.new({
-	NumberSequenceKeypoint.new(0,0.45),
-	NumberSequenceKeypoint.new(0.5,0.88),
-	NumberSequenceKeypoint.new(1,0.7),
-})},icon)
-local iconSweep=mk("Frame",{Name="zn_sweep",Size=UDim2.new(0.34,0,1,0),Position=UDim2.new(-0.4,0,0,0),BackgroundColor3=Color3.fromRGB(255,255,255),BorderSizePixel=0,ZIndex=7,Parent=icon})
-mk("UIGradient",{Transparency=NumberSequence.new({
-	NumberSequenceKeypoint.new(0,1),
-	NumberSequenceKeypoint.new(0.5,0.35),
-	NumberSequenceKeypoint.new(1,1),
-})},iconSweep)
-mk("ImageLabel",{Name="zn_logo_img",Size=UDim2.fromOffset(34,34),Position=UDim2.fromOffset(9,9),BackgroundTransparency=1,Image="rbxassetid://114937044381235",ScaleType=Enum.ScaleType.Fit,ZIndex=8,Parent=icon})
-task.spawn(function()
-	while iconSweep.Parent do
-		iconSweep.Position=UDim2.new(-0.4,0,0,0)
-		local tw=TS:Create(iconSweep,TweenInfo.new(1.6,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{Position=UDim2.new(1.05,0,0,0)})
-		tw:Play()
-		tw.Completed:Wait()
-		task.wait(1.1)
+local dragging,moved=false,0
+hit.InputBegan:Connect(function(i)
+	if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then
+		dragging=true moved=0
 	end
 end)
-local iconState={moved=false}
-makeDrag(icon,icon,false,iconState)
-
-local function minimize()
-	main.Visible=false
-	shadow.Visible=false
-	icon.Position=main.Position
-	icon.Visible=true
-end
-local function restorePanel()
-	main.Visible=true
-	shadow.Visible=true
-	icon.Visible=false
-end
-icon.MouseButton1Click:Connect(function()
-	if not icon.Visible then return end
-	if iconState.moved then iconState.moved=false return end
-	restorePanel()
+hit.InputChanged:Connect(function(i)
+	if dragging and (i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement) then
+		moved=moved+math.abs(i.Delta.X)+math.abs(i.Delta.Y)
+		local p=holder.Position
+		holder.Position=UDim2.fromOffset(p.X.Offset+i.Delta.X,p.Y.Offset+i.Delta.Y)
+		iconPos=Vector2.new(holder.Position.X.Offset,holder.Position.Y.Offset)
+	end
+end)
+hit.InputEnded:Connect(function()
+	if not dragging then return end
+	dragging=false
+	if moved>=8 then return end
+	holder.Visible=false
+	pn.Visible=true
+	pn.Size=UDim2.fromOffset(math.floor(PW*0.92),math.floor(PH*0.92))
+	pn.Position=UDim2.fromOffset(x0+math.floor(PW*0.04),y0+math.floor(PH*0.04))
+	pn.BackgroundTransparency=1
+	TS:Create(pn,TweenInfo.new(0.24,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Size=UDim2.fromOffset(PW,PH),Position=UDim2.fromOffset(x0,y0),BackgroundTransparency=0.03}):Play()
 end)
 
-winBtn("—",1,minimize)
-winBtn("×",0,function()
-	if blockHeld then releaseF() end
-	flyStop()
-	for _,e in ipairs(espList) do if e.bb then e.bb:Destroy() end end
-	if hlInst then hlInst:Destroy() hlInst=nil end
-	gui:Destroy()
+minBtn.MouseButton1Click:Connect(function()
+	pn.Visible=false
+	holder.Position=UDim2.fromOffset(iconPos.X,iconPos.Y)
+	holder.Visible=true
+	holderScale.Scale=0.4
+	TS:Create(holderScale,TweenInfo.new(0.24,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{Scale=1}):Play()
 end)
+closeBtn.MouseButton1Click:Connect(function() unloadAll() end)
 
-makeDrag(head,main,true)
-selectTab("combat")
+pn.BackgroundTransparency=0.03+S.panelTr/100
+showPage("combat")
 
 --==== 主循环 ====
 local lastChar=nil
@@ -1275,7 +1051,6 @@ task.spawn(function()
 end)
 
 -- 初始提示
-main.BackgroundTransparency=S.panelTr/100
 toastMsg("ZEN-NIN · 最强战场 已加载")
 print("[ZEN-NIN] zqzc.lua loaded · TSB panel")
 --====== 结束 ======
