@@ -2924,10 +2924,10 @@ local function mirrorApply()
 							if m and P:GetPlayerFromCharacter(m) then return end
 							if REFL[d]==nil then
 								local ok,v=pcall(function() return d.Reflectance end)
-								if ok and v<0.85 then
+								if ok and v<0.5 then
 									REFL[d]=v
 									if MATBACK[d]==nil then MATBACK[d]=d.Material end
-									pcall(function() d.Reflectance=0.85 end)
+									pcall(function() d.Reflectance=0.5 end)
 									if MATBACK[d]~=Enum.Material.SmoothPlastic then pcall(function() d.Material=Enum.Material.SmoothPlastic end) end
 								end
 							end
@@ -2957,10 +2957,10 @@ local function mirrorApply()
 						end
 						if not skip and REFL[d]==nil then
 							local ok,v=pcall(function() return d.Reflectance end)
-							if ok and v<0.85 then
+							if ok and v<0.5 then
 								REFL[d]=v
 								if MATBACK[d]==nil then MATBACK[d]=d.Material end
-								pcall(function() d.Reflectance=0.85 end)
+								pcall(function() d.Reflectance=0.5 end)
 								if MATBACK[d]~=Enum.Material.SmoothPlastic then pcall(function() d.Material=Enum.Material.SmoothPlastic end) end
 							end
 						end
