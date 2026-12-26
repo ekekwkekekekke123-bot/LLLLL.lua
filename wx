@@ -4995,6 +4995,128 @@ end)()
 	nb(pgA,"轨迹透明度","TrAlpha",S.TrAlpha or 0.2,"0-1",0,1)
 	nb(pgA,"轨迹寿命（秒）","TrLife",S.TrLife or 0.5,"0.1-3",0.1,3)
 end)()
+--===== 第6批：命中特效（Hit particle / Hit chams）=====
+;(function()
+	local UIS3=game:GetService("UserInputService")
+	S.HitPColor=S.HitPColor or {Col=Color3.new(1,1,1)}
+	S.HitCColor=S.HitCColor or {Col=Color3.new(1,1,1)}
+	local chams={}
+	local lastClick=0
+
+	local function spawnParticle(pos,col,alpha,style)
+		local p=Instance.new("Part")
+		p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false p.CastShadow=false
+		p.Size=Vector3.new(0.05,0.05,0.05) p.Transparency=1 p.CFrame=CFrame.new(pos) p.Parent=workspace
+		local e=Instance.new("ParticleEmitter")
+		e.Name="wx_hitfx"
+		e.Rate=0
+		e.Lifetime=NumberRange.new(0.4,0.8)
+		e.Speed=NumberRange.new(6,14)
+		e.SpreadAngle=Vector2.new(180,180)
+		e.Size=NumberSequence.new(0.25)
+		e.Transparency=NumberSequence.new(alpha or 0)
+		e.Color=ColorSequence.new(col or Color3.new(1,1,1))
+		pcall(function()
+			if style=="Fire" then e.Texture="rbxasset://textures/particles/fire_main.dds"
+			elseif style=="Smoke" then e.Texture="rbxasset://textures/particles/smoke_main.dds"
+			else e.Texture="rbxasset://textures/particles/sparkles_main.dds" end
+		end)
+		e.Parent=p
+		e:Emit(24)
+		task.delay(2,function() pcall(function() p:Destroy() end) end)
+	end
+
+	local function addCham(model)
+		if S.ChamLast then
+			for _,c in ipairs(chams) do
+				if c.h then pcall(function() c.h:Destroy() end) end
+			end
+			chams={}
+		end
+		local col=(S.HitCColor and S.HitCColor.Col) or Color3.new(1,1,1)
+		local alpha=tonumber(S.ChamAlpha) or 0
+		local style=S.ChamStyle or "Outline"
+		local h=Instance.new("Highlight")
+		h.Name="wx_hitcl"
+		h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+		h.FillColor=col h.OutlineColor=col
+		if style=="Outline" then
+			h.FillTransparency=1 h.OutlineTransparency=1-alpha
+		else
+			h.FillTransparency=1-alpha h.OutlineTransparency=1
+		end
+		h.Adornee=model
+		pcall(function() h.Parent=model end)
+		chams[#chams+1]={h=h,t0=os.clock(),life=math.clamp(tonumber(S.ChamLife) or 1.5,0.2,10)}
+	end
+
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			pcall(function()
+				local now=os.clock()
+				for i=#chams,1,-1 do
+					local c=chams[i]
+					local h=c.h
+					if not (h and h.Parent) then
+						table.remove(chams,i)
+					else
+						local p=(now-c.t0)/c.life
+						if p>=1 then
+							pcall(function() h:Destroy() end)
+							table.remove(chams,i)
+						elseif S.ChamFade then
+							local a=1-p
+							local base=tonumber(S.ChamAlpha) or 0
+							if (S.ChamStyle or "Outline")=="Outline" then
+								h.OutlineTransparency=1-a*(1-base)
+							else
+								h.FillTransparency=1-a*(1-base)
+							end
+						end
+					end
+				end
+			end)
+		end
+	end)
+
+	UIS3.InputBegan:Connect(function(ip)
+		if not (S.HitParticle or S.HitChams) then return end
+		if ip.UserInputType~=Enum.UserInputType.MouseButton1 and ip.UserInputType~=Enum.UserInputType.Touch then return end
+		local now=os.clock()
+		if now-lastClick<0.03 then return end
+		lastClick=now
+		pcall(function()
+			local cam=workspace.CurrentCamera
+			if not cam then return end
+			local ch=LP.Character
+			local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude
+			rp.FilterDescendantsInstances=ch and {ch} or {}
+			local hit=workspace:Raycast(cam.CFrame.Position,cam.CFrame.LookVector*400,rp)
+			if not hit then return end
+			if S.HitParticle then
+				spawnParticle(hit.Position,(S.HitPColor and S.HitPColor.Col),tonumber(S.HitPAlpha) or 0,S.HitPStyle or "Sparks")
+			end
+			if S.HitChams then
+				local model=hit.Instance:FindFirstAncestorOfClass("Model") or hit.Instance
+				addCham(model)
+			end
+		end)
+	end)
+
+	hd(pgA,"命中特效（续）")
+	tg(pgA,"Hit particle",false,function(v) S.HitParticle=v end)
+	cr(pgA,"粒子颜色",S.HitPColor)
+	sg(pgA,"粒子样式",{"Sparks","Fire","Smoke"},S.HitPStyle or "Sparks",function(v) S.HitPStyle=v end)
+	nb(pgA,"粒子透明度","HitPAlpha",S.HitPAlpha or 0,"0-1",0,1)
+	tg(pgA,"Hit chams",false,function(v) S.HitChams=v end)
+	cr(pgA,"Chams 颜色",S.HitCColor)
+	sg(pgA,"Chams 样式",{"Outline","Fill"},S.ChamStyle or "Outline",function(v) S.ChamStyle=v end)
+	nb(pgA,"Chams 透明度","ChamAlpha",S.ChamAlpha or 0,"0-1",0,1)
+	tg(pgA,"仅保留最后一次",false,function(v) S.ChamLast=v end)
+	tg(pgA,"淡出",true,function(v) S.ChamFade=v end)
+	nb(pgA,"Chams 寿命","ChamLife",S.ChamLife or 1.5,"0.2-10",0.2,10)
+end)()
 _rest()
 end
 local _wxok,_wxerr=xpcall(_main,function(e) return tostring(e).."\n"..debug.traceback("",2) end)
@@ -5680,26 +5802,7 @@ setGlow(st.glow)
 				if _G.wxOpenP then _G.wxOpenP({"慢慢消失","遁地","鬼魂飘升"},v2.Text,function(x) v2.Text=x st.vanish=x end) end
 			end)
 		end
-		local b2,t2,k2=rowT("子弹轨迹（不完全通用）",7)
-		b2.MouseButton1Click:Connect(function()
-			tr.on=not tr.on flip(t2,k2,tr.on)
-			if not tr.on then tr.cache=setmetatable({},{__mode="k"}) else pcall(sweepTrails) end
-		end)
-		local c2,blk2=rowC("修改子弹轨迹颜色",8,tr.col)
-		local b3,t3,k3=rowT("修改弹道大小/尺寸",9)
-		b3.MouseButton1Click:Connect(function()
-			tr.szOn=not tr.szOn flip(t3,k3,tr.szOn)
-			if tr.szOn then pcall(sweepTrails) applyTracerAll() end
-		end)
-		rowSlider("弹道尺寸",10,0,65,tr.sz,function(v) tr.sz=v if tr.szOn then applyTracerAll() end end)
-		local b4,t4,k4=rowT("修改弹道滞留时间",11)
-		b4.MouseButton1Click:Connect(function()
-			tr.ltOn=not tr.ltOn flip(t4,k4,tr.ltOn)
-			if tr.ltOn then pcall(sweepTrails) applyTracerAll() end
-		end)
-		rowSlider("滞留时间(秒)",12,0.15,12,tr.lt,function(v) tr.lt=v if tr.ltOn then applyTracerAll() end end)
-		trBlk=blk2
-		c2.MouseButton1Click:Connect(function() wxPick(tr,"col",blk2,"弹道颜色") end)
+		-- 美化页的「子弹轨迹」整块已删除（改用 子弹追踪 页的 命中特效）
 	else
 		warn("[WX] 美化页找不到")
 	end
