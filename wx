@@ -1413,7 +1413,7 @@ function wxInitRain()
 end
 
 local bar=B("Frame",{Size=UDim2.new(1,0,0,32),BackgroundTransparency=1,Active=true,ZIndex=20,Parent=pn})
-local ttl=B("TextLabel",{Size=UDim2.new(0,86,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text="WX-LLL",Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=22,Parent=bar})
+local ttl=B("TextLabel",{Size=UDim2.new(0,86,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text="ZEN-NIN",Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=22,Parent=bar})
 local dvl=B("Frame",{Size=UDim2.new(0,86,0,1),Position=UDim2.fromOffset(10,26),BackgroundColor3=C.dim,BorderSizePixel=0,ZIndex=22,Parent=bar})
 local dvg=Instance.new("UIGradient") dvg.Transparency=NumberSequence.new{NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(0.65,0.2),NumberSequenceKeypoint.new(1,1)} dvg.Parent=dvl
 local SANW=242 local SANH=26
@@ -3141,7 +3141,7 @@ selp(1)
 	bgBG.Filled=true bgBG.Thickness=0 bgBG.Size=Vector2.new(vp.X+4,vp.Y+4) bgBG.Position=Vector2.new(-2,-2)
 	bgBG.Color=Color3.new(0,0,0) bgBG.Transparency=0 bgBG.Visible=true
 	local tag=Drawing.new("Text")
-	tag.Text="WX—LLLLLLLL" tag.Center=true tag.Size=math.floor(40*scale)
+	tag.Text="ZEN-NIN" tag.Center=true tag.Size=math.floor(40*scale)
 	tag.Font=Enum.Font.GothamMedium tag.Color=Color3.new(1,1,1)
 	tag.Position=Vector2.new(vp.X/2,OY+300*scale) tag.Transparency=1 tag.Visible=true
 	local MAXD=1800
@@ -3545,7 +3545,7 @@ if env.WX_BOOTING then
 	env.LLLBOOT=nil
 end
 env.WX_BOOTING=true
-print("[LLL] 动画启动")
+print("[ZEN-NIN] 动画启动")
 
 local TS=game:GetService("TweenService")
 local plr=game:GetService("Players").LocalPlayer
@@ -3597,7 +3597,7 @@ local function tw(o,t,g,st)
 end
 local function later(d,f) task.delay(d,function() pcall(f) end) end
 local function run(f) task.spawn(function()
-	local ok,e=pcall(f) if not ok then warn("[LLL动画]"..tostring(e)) kill() end end) end
+	local ok,e=pcall(f) if not ok then warn("[ZEN-NIN动画]"..tostring(e)) kill() end end) end
 
 local root=new("Frame",{Size=UDim2.fromScale(1,1),BackgroundColor3=C.dark},gui)
 local stage
@@ -3685,10 +3685,10 @@ local S={}
 function S.s1()
 	local s=newStage()
 	buildLLL(s,UDim2.fromScale(.5,.36),.36,C.light,.035)
-	txt(s,"LLL  //  CORE SYSTEM",.5,.62,14,F.Code,C.light,.35,nil,1.2)
+	txt(s,"ZEN-NIN  //  CORE SYSTEM",.5,.62,14,F.Code,C.light,.35,nil,1.2)
 	local ln=new("Frame",{AnchorPoint=A,Position=UDim2.fromScale(.5,.68),Size=UDim2.new(0,0,0,2),BackgroundColor3=C.light},s)
 	later(1.3,function() tw(ln,.4,{Size=UDim2.new(.18,0,0,2)}) end)
-	txt(s,"welcome LLL",.5,.77,26,F.GothamBold,C.light,0,nil,1.6)
+	txt(s,"welcome ZEN-NIN",.5,.77,26,F.GothamBold,C.light,0,nil,1.6)
 	later(2.0,function() button(s,"访 问",function() go(S.s2,"light") end) end)
 end
 function S.s2()
@@ -3725,7 +3725,7 @@ function S.s3()
 	txt(s,"READING SKILLS / PLUGINS",.5,.2,13,F.Code,C.ink,.4,nil,.1)
 	local cols={
 		{x=.17,name="SKILLS",n=5,items={"office-docs","office-pptx","office-xlsx","disk-cleaner","sandbox-diag"}},
-		{x=.55,name="PLUGINS",n=184,items={"lll-plugin-manager","lll-llm","lll-session","lll-typeset","lll-api-gateway"}}}
+		{x=.55,name="PLUGINS",n=184,items={"zen-nin-plugin-manager","zen-nin-llm","zen-nin-session","zen-nin-typeset","zen-nin-api-gateway"}}}
 	local W=.28
 	for _,c in ipairs(cols) do
 		txt(s,c.name,c.x,.3,18,F.GothamBold,C.ink,0,0,.2)
@@ -3749,7 +3749,7 @@ function S.s4()
 	local s=newStage()
 	txt(s,"WELCOME TO",.5,.14,16,F.Code,C.light,.3,nil,.1)
 	buildLLL(s,UDim2.fromScale(.5,.4),.3,C.light,.025)
-	txt(s,"LLL // ACCESS READY",.5,.66,14,F.Code,C.light,.35,nil,.9)
+	txt(s,"ZEN-NIN // ACCESS READY",.5,.66,14,F.Code,C.light,.35,nil,.9)
 	later(1.3,function() button(s,"进 入",function()
 		local g=gui
 		if not g then return end
