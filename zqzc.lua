@@ -198,18 +198,7 @@ local function aimAt(t)
 	return CFrame.lookAt(tp,tp+d)
 end
 local function mouseCF()
-	if S.aimOn then
-		if tgt and tgt.hrp and tgt.hrp.Parent and tgt.hum and tgt.hum.Health>0 and tgt.dist<=S.aimRange then
-			local cf=aimAt(tgt)
-			if cf then return cf end
-		end
-		local t=pickTarget(S.aimRange,"最近")
-		if t then
-			tgt=t
-			local cf=aimAt(t)
-			if cf then return cf end
-		end
-	end
+	-- 自瞄时相机已经锁在目标身上，直接取镜头射线命中点，和真人出手的 MousePos 一致
 	return camCF()
 end
 
@@ -287,30 +276,30 @@ local function faceTarget(t)
 	root.CFrame=CFrame.lookAt(root.Position,root.Position+d.Unit)
 	return true
 end
-local camScriptable=false
-local function camLock(t)
+local RS=game:GetService("RunService")
+local camBound=false
+local function camTick()
+	if not S.aimOn then return end
 	local cam=WS.CurrentCamera
-	local ch,root=me()
-	if not cam or not root or not t or not t.hrp or not t.hrp.Parent then return end
+	if not cam then return end
+	local t=tgt
+	if not (t and t.hrp and t.hrp.Parent) then return end
 	local tp=t.hrp.Position+Vector3.new(0,1.5,0)
-	local from=root.Position+Vector3.new(0,3,0)
-	local d=tp-from
-	if d.Magnitude<0.15 then return end
-	local dir=d.Unit
-	local pos=from-dir*11+Vector3.new(0,1.5,0)
 	pcall(function()
-		if cam.CameraType~=Enum.CameraType.Scriptable then
-			cam.CameraType=Enum.CameraType.Scriptable
-			camScriptable=true
-		end
-		cam.CFrame=CFrame.lookAt(pos,tp)
+		cam.CFrame=CFrame.lookAt(cam.CFrame.Position,tp)
 	end)
 end
+local function camLock(t)
+	-- 只锁镜头方向：保留游戏自己的相机（Custom），不改角色朝向，不影响按键/技能
+	if not camBound then
+		camBound=true
+		pcall(function() RS:BindToRenderStep("zqzc_cam",Enum.RenderPriority.Camera.Value+1,camTick) end)
+	end
+end
 local function camUnlock()
-	if not camScriptable then return end
-	local cam=WS.CurrentCamera
-	if cam then pcall(function() cam.CameraType=Enum.CameraType.Custom end) end
-	camScriptable=false
+	if not camBound then return end
+	camBound=false
+	pcall(function() RS:UnbindFromRenderStep("zqzc_cam") end)
 end
 
 local function doM1()
@@ -886,7 +875,6 @@ do
 	local pg=mkPage("combat")
 	local y=2
 	y=rowToggle(pg,y,"自动攻击","autoM1")
-	y=rowSlider(pg,y,"攻击间隔","m1Int",0.12,0.60,0.02,"s")
 	y=rowToggle(pg,y,"自动格挡","autoBlock",function(on) if not on then pcall(releaseF) end end)
 	y=rowToggle(pg,y,"自动弹反","autoParry")
 	y=rowSlider(pg,y,"弹反距离","parryRange",8,80,2,"格")
@@ -1098,6 +1086,7 @@ task.spawn(function()
 				if S.farmOn then want=math.max(want,S.farmRange) end
 				if S.auraOn then want=math.max(want,S.auraRange) end
 				if S.autoSkill then want=math.max(want,20) end
+				if S.autoM1 then want=math.max(want,12) end
 				if S.hlTarget then want=math.max(want,600) end
 				if want>0 then tgt=pickTarget(want,S.farmPrio) else tgt=nil end
 				if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent and tgt.dist<=S.aimRange then
@@ -1138,12 +1127,11 @@ task.spawn(function()
 				if S.autoUlt then tryUlt() end
 				if S.autoSkill and tgt and tgt.dist<=20 then trySkill() end
 				local wantAtk=false
-				if S.autoM1 then wantAtk=true end
+				if S.autoM1 and tgt and tgt.dist<=12 then wantAtk=true end
 				if S.farmOn and tgt then wantAtk=true end
 				if S.auraOn and tgt and tgt.dist<=S.auraRange then wantAtk=true end
-				if wantAtk and not m1Busy and now>=nextM1 then
+				if wantAtk and not m1Busy then
 					m1Busy=true
-					nextM1=now+math.max(0.12,S.m1Int)
 					task.spawn(function()
 						pcall(doM1)
 						m1Busy=false
