@@ -1314,21 +1314,14 @@ local PW=340 local PH=250
 local BGID=""
 local icon=B("TextButton",{Size=UDim2.fromOffset(32,32),Position=UDim2.new(1,-48,0,60),BackgroundColor3=Color3.fromRGB(250,250,250),Text="",Font=Enum.Font.GothamBlack,TextSize=13,TextColor3=Color3.fromRGB(0,0,0),AutoButtonColor=false,ZIndex=200,Parent=gui}) R(icon,0) SK(icon,Color3.fromRGB(255,255,255),0.05)
 function wxInitGlass()
-	-- 液态玻璃（纯黑白）+ 四周细白边 + 扫光 + Z 形 logo（UI 矩形拼）
+	-- 液态玻璃（纯黑白）+ 四周细白边 + 扫光 + 上传的 Z logo 图片
 	icon.BackgroundColor3=Color3.fromRGB(250,250,250) icon.BackgroundTransparency=0.68 icon.ClipsDescendants=true
 	icon.Text=""
 	local oldL=icon:FindFirstChild("wx_logo")
 	if oldL then pcall(function() oldL:Destroy() end) end
-	local lg=B("Frame",{Name="wx_logo",Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ZIndex=204,Parent=icon})
-	local function zbar(w,h,cx,cy,rot)
-		local f=B("Frame",{Size=UDim2.fromOffset(w,h),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(cx,cy),Rotation=rot or 0,BackgroundColor3=Color3.fromRGB(0,0,0),BorderSizePixel=0,ZIndex=204,Parent=lg})
-		local s=Instance.new("UIStroke") s.Color=Color3.fromRGB(255,255,255) s.Thickness=1 s.Transparency=0.05 s.Parent=f
-		return f
-	end
-	zbar(16,3.4,13.5,9.0,0)
-	zbar(16,3.4,18.5,23.0,0)
-	zbar(26,5.0,17.5,16.0,-52)
-	zbar(26,1.8,13.0,13.2,-52)
+	local img=icon:FindFirstChild("wx_logo_img")
+	if img then pcall(function() img:Destroy() end) end
+	img=B("ImageLabel",{Name="wx_logo_img",Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Image="rbxassetid://114937044381235",ScaleType=Enum.ScaleType.Fit,ZIndex=204,Parent=icon})
 	local ig=icon:FindFirstChildOfClass("UIGradient")
 	if not ig then ig=Instance.new("UIGradient") ig.Rotation=105 ig.Parent=icon end
 	ig.Color=ColorSequence.new{ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),ColorSequenceKeypoint.new(0.5,Color3.fromRGB(226,226,226)),ColorSequenceKeypoint.new(1,Color3.fromRGB(176,176,176))}
@@ -2844,10 +2837,8 @@ function skyApply()
 			local c=SKYCLR[S.SkyColor or "黑色"] or SKYCLR["黑色"]
 			local a,mine=atmoPick()
 			if not SKY_SAVE then
-				SKY_SAVE={top=LIGHT.ColorShift_Top,bot=LIGHT.ColorShift_Bottom,made=mine,ac=a.Color,ad=a.Density,ah=a.Haze}
+				SKY_SAVE={made=mine,ac=a.Color,ad=a.Density,ah=a.Haze}
 			end
-			LIGHT.ColorShift_Top=c
-			LIGHT.ColorShift_Bottom=c
 			a.Color=c
 			a.Density=math.max(tonumber(a.Density) or 0,0.35)
 			a.Haze=math.max(tonumber(a.Haze) or 0,1.5)
@@ -2858,7 +2849,7 @@ function skyApply()
 				if sv.made then pcall(function() a:Destroy() end)
 				else pcall(function() a.Color=sv.ac a.Density=sv.ad a.Haze=sv.ah end) end
 			end
-			if sv then LIGHT.ColorShift_Top=sv.top LIGHT.ColorShift_Bottom=sv.bot end
+			if sv then end
 		end
 	end)
 end
@@ -5229,7 +5220,7 @@ local function col(t,tb)
 			pe.Size=NumberSequence.new(0.9,0.08)
 			pe.Transparency=NumberSequence.new(0.15,1)
 			pe.Color=ColorSequence.new(S.TrailC.Col)
-			pe.LightEmission=1
+			pe.LightEmission=((S.TrailC.Col.R+S.TrailC.Col.G+S.TrailC.Col.B)<0.12) and 0 or 1
 			pe.LightInfluence=0
 			pe.ZOffset=1
 			pe.Parent=hr
@@ -5243,6 +5234,7 @@ local function col(t,tb)
 		t.Name="wxTrail" t.Attachment0=a0 t.Attachment1=a1 t.FaceCamera=true t.MinLength=0 t.LightEmission=1
 		t.Lifetime=dur
 		t.Color=ColorSequence.new(S.TrailC.Col)
+		t.LightEmission=((S.TrailC.Col.R+S.TrailC.Col.G+S.TrailC.Col.B)<0.12) and 0 or 1
 		if sh=="块状型" then
 			t.Texture=SMK t.WidthScale=NumberSequence.new(2,1) t.Transparency=NumberSequence.new(0.2,1)
 		else
@@ -5274,9 +5266,11 @@ local function col(t,tb)
 					if tObj and tObj.Parent then
 						tObj.Lifetime=dur
 						tObj.Color=ColorSequence.new(col)
+						tObj.LightEmission=((col.R+col.G+col.B)<0.12) and 0 or 1
 					end
 					if tPE and tPE.Parent then
 						tPE.Color=ColorSequence.new(col)
+						tPE.LightEmission=((col.R+col.G+col.B)<0.12) and 0 or 1
 						tPE.Lifetime=NumberRange.new(0.3,math.min(dur,1.4))
 					end
 				end)
