@@ -127,10 +127,17 @@ local function comm()
 	commPath="未找到 Communicate"
 	return nil
 end
+local synth=false
+local CAP={}
+local CAPLOG={}
+local dbg
 local function fire(p)
 	local r=comm()
 	if not r then return false end
-	return pcall(function() r:FireServer(p) end)
+	synth=true
+	local ok=pcall(function() r:FireServer(p) end)
+	synth=false
+	return ok
 end
 
 --==== 目标选择 ====
@@ -206,7 +213,7 @@ local function mouseCF()
 	return camCF()
 end
 
---==== 劫持 M1 方向（自瞄） ====
+--==== 劫持 Communicate：采样真实载荷 + 自瞄 ====
 pcall(function()
 	if type(getrawmetatable)~="function" or type(getnamecallmethod)~="function" then return end
 	local mt=getrawmetatable(game)
@@ -215,13 +222,27 @@ pcall(function()
 	local old=mt.__namecall
 	local wrap=(type(newcclosure)=="function" and newcclosure) or function(f) return f end
 	mt.__namecall=wrap(function(self,...)
-		if S.aimOn and getnamecallmethod()=="FireServer" and typeof(self)=="Instance" and self.Name=="Communicate" then
+		if getnamecallmethod()=="FireServer" and typeof(self)=="Instance" and self.Name=="Communicate" then
 			local a=table.pack(...)
 			if a.n>0 and type(a[1])=="table" then
 				local t=a[1]
-				if t.Goal=="LeftClick" then
-					local cf=mouseCF()
-					if cf then t.MousePos=cf end
+				local goal=t.Goal
+				if goal then
+					if not synth and (t.Tick~=nil or t.Mobile~=nil or t.MousePos~=nil) then
+						if not CAP[goal] then
+							local cp={}
+							for k,v in pairs(t) do cp[k]=v end
+							CAP[goal]=cp
+							local ks={}
+							for k in pairs(cp) do ks[#ks+1]=tostring(k) end
+							table.sort(ks)
+							if dbg then pcall(dbg,"采样 "..tostring(goal).." 字段: "..table.concat(ks,",")) end
+						end
+					end
+					if S.aimOn and goal=="LeftClick" and t.MousePos~=nil then
+						local cf=mouseCF()
+						if cf then t.MousePos=cf end
+					end
 				end
 			end
 			return old(self,table.unpack(a,1,a.n))
@@ -229,6 +250,24 @@ pcall(function()
 		return old(self,...)
 	end)
 end)
+
+local function buildPayload(goal,over)
+	local tpl=CAP[goal]
+	local t={}
+	if tpl then
+		for k,v in pairs(tpl) do t[k]=v end
+		if type(t.Tick)=="number" then t.Tick=(tick and tick() or os.clock()) end
+	end
+	t.Goal=goal
+	if t.MousePos~=nil then
+		local cf=mouseCF()
+		if cf then t.MousePos=cf end
+	end
+	if over then
+		for k,v in pairs(over) do t[k]=v end
+	end
+	return t
+end
 
 --==== 基本动作 ====
 local blockHeld=false
@@ -245,24 +284,21 @@ local function doM1()
 	if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent and tgt.dist<=S.aimRange then
 		pcall(faceTarget,tgt)
 	end
-	local payload={Goal="LeftClick"}
-	local cf=mouseCF()
-	if cf then payload.MousePos=cf end
-	local ok=fire(payload)
+	local ok=fire(buildPayload("LeftClick"))
 	if ok then
 		task.wait(0.05)
-		fire({Goal="LeftClickRelease"})
+		fire(buildPayload("LeftClickRelease"))
 	end
 	return ok
 end
 local function pressF()
-	local ok=fire({Goal="KeyPress",Key=Enum.KeyCode.F})
+	local ok=fire(buildPayload("KeyPress",{Key=Enum.KeyCode.F}))
 	if ok then blockHeld=true end
 	return ok
 end
 local function releaseF()
 	blockHeld=false
-	fire({Goal="KeyRelease",Key=Enum.KeyCode.F})
+	fire(buildPayload("KeyRelease",{Key=Enum.KeyCode.F}))
 end
 
 local nextUlt=0
@@ -271,10 +307,10 @@ local function tryUlt()
 	local u=LP:GetAttribute("Ultimate") or 0
 	if type(u)=="number" and u>=100 then
 		nextUlt=os.clock()+1.2
-		fire({MoveDirection=Vector3.new(0,0,0),Key=Enum.KeyCode.G,Goal="KeyPress"})
+		fire(buildPayload("KeyPress",{Key=Enum.KeyCode.G,MoveDirection=Vector3.new(0,0,0)}))
 		task.spawn(function()
 			task.wait(0.15)
-			fire({Key=Enum.KeyCode.G,Goal="KeyRelease"})
+			fire(buildPayload("KeyRelease",{Key=Enum.KeyCode.G}))
 		end)
 	end
 end
@@ -303,7 +339,7 @@ local function trySkill()
 	local tool=bp and bp:FindFirstChild(sel)
 	if not tool and LP.Character then tool=LP.Character:FindFirstChild(sel) end
 	if not tool then nextSkill=os.clock()+0.3 return end
-	fire({Tool=tool,Goal="Console Move",ToolName=sel})
+	fire(buildPayload("Console Move",{Tool=tool,ToolName=sel}))
 	nextSkill=os.clock()+0.5
 end
 
@@ -328,43 +364,84 @@ addAnim({12509505723},0.09,2,0.6)
 PARRY["rbxassetid://13500000007"]={0.1,0.65,0.6}
 PARRY["rbxassetid://13500000008"]={0.05,1.1,0.6}
 
-local parryBusy=false
-local function tryParry()
-	if parryBusy or S.autoBlock or not S.autoParry then return end
+--==== 攻击检测（弹反 / 格挡共用） ====
+local selfHurtAt=0
+local lastHealth=nil
+local blockHoldUntil=0
+
+local function enemyAnimAttacking(hum)
+	local an=hum:FindFirstChildOfClass("Animator") or hum:FindFirstChild("Animator")
+	if not an then return nil end
+	local ok,tracks=pcall(function() return an:GetPlayingAnimationTracks() end)
+	if not ok or not tracks then return nil end
+	for _,tr in ipairs(tracks) do
+		local anim=tr.Animation
+		local id=anim and anim.AnimationId
+		local d=id and PARRY[id]
+		if d and tr.TimePosition>=d[1] and tr.TimePosition<=d[2] then
+			return d
+		end
+	end
+	return nil
+end
+
+-- 返回：目标信息 {pl,char,hrp,hum,dist,kind,dur}；kind = anim/state/hurt
+local function attackNear(range)
 	local ch,root,hum=me()
-	if not ch or not root or not hum or hum.Health<=0 then return end
-	if ch:FindFirstChild("M1ing") then return end
+	if not ch or not root or not hum or hum.Health<=0 then return nil end
 	local mp=root.Position
+	local hurt=(selfHurtAt>0 and os.clock()-selfHurtAt<0.9)
+	local best=nil
 	for _,pl in ipairs(Players:GetPlayers()) do
 		if isEnemy(pl) then
 			local c=pl.Character
 			local r=c and c:FindFirstChild("HumanoidRootPart")
 			local h=c and c:FindFirstChildOfClass("Humanoid")
-			if r and h and h.Health>0 and (r.Position-mp).Magnitude<=S.parryRange then
-				local an=h:FindFirstChildOfClass("Animator") or h:FindFirstChild("Animator")
-				if an then
-					local ok,tracks=pcall(function() return an:GetPlayingAnimationTracks() end)
-					if ok and tracks then
-						for _,tr in ipairs(tracks) do
-							local anim=tr.Animation
-							local id=anim and anim.AnimationId
-							local d=id and PARRY[id]
-							if d and tr.TimePosition>=d[1] and tr.TimePosition<=d[2] then
-								parryBusy=true
-								fire({Goal="KeyPress",Key=Enum.KeyCode.F})
-								task.spawn(function()
-									task.wait(d[3])
-									fire({Goal="KeyRelease",Key=Enum.KeyCode.F})
-									parryBusy=false
-								end)
-								return
-							end
-						end
+			if r and h and h.Health>0 then
+				local d=(r.Position-mp).Magnitude
+				if d<=range then
+					local kind,dur=nil,nil
+					if c:FindFirstChild("M1ing") or c:GetAttribute("M1ing") or c:FindFirstChild("BarrageBind") then
+						kind,dur="state",0.35
+					else
+						local a=enemyAnimAttacking(h)
+						if a then kind,dur="anim",a[3] end
+					end
+					if not kind then
+						local v=0
+						pcall(function() v=r.AssemblyLinearVelocity.Magnitude end)
+						if v>45 then kind,dur="dash",0.35 end
+					end
+					if not kind and hurt then kind,dur="hurt",0.4 end
+					if kind and (not best or d<best.dist) then
+						best={pl=pl,char=c,hrp=r,hum=h,dist=d,kind=kind,dur=dur}
 					end
 				end
 			end
 		end
 	end
+	return best
+end
+
+local parryBusy=false
+local function tryParry()
+	if parryBusy or not S.autoParry then return end
+	local ch,root,hum=me()
+	if not ch or not root or not hum or hum.Health<=0 then return end
+	if ch:FindFirstChild("M1ing") then return end
+	local a=attackNear(S.parryRange)
+	if not a then return end
+	parryBusy=true
+	fire(buildPayload("KeyPress",{Key=Enum.KeyCode.F}))
+	local hold=math.max(0.25,a.dur or 0.3)
+	blockHoldUntil=os.clock()+hold
+	task.spawn(function()
+		task.wait(hold)
+		if not S.autoBlock then
+			fire(buildPayload("KeyRelease",{Key=Enum.KeyCode.F}))
+		end
+		parryBusy=false
+	end)
 end
 
 --==== 移动 / 飞行 ====
@@ -570,7 +647,7 @@ local spad=Instance.new("UIPadding") spad.PaddingLeft=UDim.new(0,6) spad.Padding
 
 --==== 屏幕日志 + 弹条（照搬 mm2） ====
 local DBG={lines={}}
-local function dbg(msg)
+dbg=function(msg)
 	pcall(function()
 		msg=tostring(msg)
 		print("[ZEN-NIN] "..msg)
@@ -868,9 +945,9 @@ do
 		local r=comm()
 		local ch,root,hum=me()
 		local hp=hum and string.format("%d",math.floor(hum.Health)) or "无"
-		local ok=fire({Goal="LeftClick"})
+		local ok=fire(buildPayload("LeftClick"))
 		task.wait(0.05)
-		fire({Goal="LeftClickRelease"})
+		fire(buildPayload("LeftClickRelease"))
 		dbg("远程="..commPath.." found="..tostring(r~=nil).." 发包="..tostring(ok).." HP="..hp)
 		toastMsg("远程 "..commPath.." · 发包"..(ok and "成功" or "失败").." · HP "..hp)
 	end)
@@ -979,6 +1056,11 @@ task.spawn(function()
 			if ch~=lastChar then
 				lastChar=ch
 				blockHeld=false
+				lastHealth=nil
+			end
+			if hum then
+				if lastHealth and hum.Health<lastHealth-0.5 then selfHurtAt=os.clock() end
+				lastHealth=hum.Health
 			end
 			if S.flyOn then
 				flyTick(ch,root,hum)
@@ -1000,6 +1082,9 @@ task.spawn(function()
 				if S.autoSkill then want=math.max(want,200) end
 				if S.hlTarget then want=math.max(want,600) end
 				if want>0 then tgt=pickTarget(want,S.farmPrio) else tgt=nil end
+				if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent and tgt.dist<=S.aimRange then
+					pcall(faceTarget,tgt)
+				end
 				if S.farmOn and tgt and now>=nextTp then
 					nextTp=now+0.12
 					tpBeside(tgt)
@@ -1016,7 +1101,14 @@ task.spawn(function()
 					end
 				end
 				if S.autoBlock then
-					if not blockHeld then pressF() end
+					if attackNear(S.parryRange) then
+						blockHoldUntil=os.clock()+0.35
+					end
+					if os.clock()<blockHoldUntil then
+						if not blockHeld then pressF() end
+					elseif blockHeld then
+						releaseF()
+					end
 				elseif blockHeld and not parryBusy then
 					releaseF()
 				end
