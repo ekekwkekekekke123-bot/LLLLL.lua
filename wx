@@ -2888,7 +2888,6 @@ local function waterApply()
 	end)
 end
 local REFL={}
-local MATBACK={}
 local mirrorGen=0
 local mirrorConn=nil
 local function mirrorApply()
@@ -2913,12 +2912,7 @@ local function mirrorApply()
 							if m and P:GetPlayerFromCharacter(m) then return end
 							if REFL[d]==nil then
 								local ok,v=pcall(function() return d.Reflectance end)
-								if ok and v<0.85 then
-									REFL[d]=v
-									if MATBACK[d]==nil then MATBACK[d]=d.Material end
-									pcall(function() d.Reflectance=0.85 end)
-									if MATBACK[d]~=Enum.Material.SmoothPlastic then pcall(function() d.Material=Enum.Material.SmoothPlastic end) end
-								end
+								if ok and v<0.85 then REFL[d]=v pcall(function() d.Reflectance=0.85 end) end
 							end
 						end)
 					end
@@ -2948,9 +2942,7 @@ local function mirrorApply()
 							local ok,v=pcall(function() return d.Reflectance end)
 							if ok and v<0.85 then
 								REFL[d]=v
-								if MATBACK[d]==nil then MATBACK[d]=d.Material end
 								pcall(function() d.Reflectance=0.85 end)
-								if MATBACK[d]~=Enum.Material.SmoothPlastic then pcall(function() d.Material=Enum.Material.SmoothPlastic end) end
 							end
 						end
 						n=n+1
@@ -2966,10 +2958,6 @@ local function mirrorApply()
 					if p.Parent then pcall(function() p.Reflectance=v end) end
 					REFL[p]=nil
 				end
-			end
-			for p,m in pairs(MATBACK) do
-				if typeof(p)=="Instance" and p.Parent then pcall(function() p.Material=m end) end
-				MATBACK[p]=nil
 			end
 			if REFL.env then
 				local e=REFL.env REFL.env=nil
@@ -4524,7 +4512,26 @@ do
 	nb(pgV,"镜头最大缩放距离","ZoomVal",S.ZoomVal or 400,"1-2000",1,2000)
 end
 _rest()
-end _main()
+end
+local _wxok,_wxerr=xpcall(_main,function(e) return tostring(e).."\n"..debug.traceback("",2) end)
+if not _wxok then
+	pcall(function()
+		local host
+		pcall(function() if gethui then host=gethui() end end)
+		if not host then pcall(function() host=game:GetService("CoreGui") end) end
+		if not host then host=game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui") end
+		if host then
+			local old=host:FindFirstChild("WXErr") if old then old:Destroy() end
+			local sg=Instance.new("ScreenGui") sg.Name="WXErr" sg.DisplayOrder=99999 sg.ResetOnSpawn=false sg.IgnoreGuiInset=true sg.Parent=host
+			local l=Instance.new("TextLabel") l.Size=UDim2.new(1,0,0,140) l.Position=UDim2.new(0,0,0.08,0)
+			l.BackgroundColor3=Color3.new(0,0,0) l.BackgroundTransparency=0.1
+			l.TextColor3=Color3.fromRGB(255,130,130) l.Font=Enum.Font.Code l.TextSize=13 l.TextWrapped=true
+			l.Text="WX ERR:\n"..tostring(_wxerr)
+			l.Parent=sg
+		end
+	end)
+	warn("[wx] "..tostring(_wxerr))
+end
 local pgB=_G.wxB
 	if pgB then
 		local P=game:GetService("Players")
