@@ -108,6 +108,29 @@ local function cleanup()
 	end
 end
 
+-- 出错时在屏幕上暴错（测试期用，方便手机看）
+local function showErr(msg)
+	pcall(function()
+		local pg = LP:FindFirstChild("PlayerGui")
+		if not pg then return end
+		local old = pg:FindFirstChild("OrbitalErr")
+		if old then old:Destroy() end
+		local sg = new("ScreenGui", { Name = "OrbitalErr", ResetOnSpawn = false, DisplayOrder = 9999, IgnoreGuiInset = true }, pg)
+		new("TextLabel", {
+			Size = UDim2.new(1, 0, 0, 40),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Position = UDim2.new(0, 0, 0.08, 0),
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BackgroundTransparency = 0.2,
+			TextColor3 = Color3.fromRGB(255, 130, 130),
+			TextWrapped = true,
+			Font = Enum.Font.Code,
+			TextSize = 14,
+			Text = "ORBITAL ERR: " .. tostring(msg),
+		}, sg)
+	end)
+end
+
 -- ============================== 主流程 ==============================
 local ok, err = pcall(function()
 	local playerGui = LP:WaitForChild("PlayerGui", 10)
@@ -563,7 +586,13 @@ local ok, err = pcall(function()
 			local st = 3.0 + (i - 1) * 0.85
 			local p = (t - st) / 0.9
 			if p >= 0 and p <= 1 then
-				local e = p < 0.5 and (2 * p * p) or (1 - math.pow(-2 * p + 2, 2) / 2) -- easeInOutQuad
+				local e
+				if p < 0.5 then
+					e = 2 * p * p
+				else
+					local q = -2 * p + 2
+					e = 1 - q * q / 2
+				end
 				r.Visible = true
 				r.Position = UDim2.fromScale(lerp(-0.4, 1.4, e), 0.12 + (i - 1) * 0.18)
 				r.BackgroundTransparency = 0
@@ -605,6 +634,7 @@ local ok, err = pcall(function()
 		local rok, rerr = pcall(render, dt)
 		if not rok then
 			warn("[ORBITAL] render error: " .. tostring(rerr))
+			pcall(showErr, rerr)
 			pcall(cleanup)
 		end
 	end)
@@ -612,5 +642,6 @@ end)
 
 if not ok then
 	warn("[ORBITAL] init error: " .. tostring(err))
+	pcall(showErr, err)
 	pcall(cleanup)
 end
