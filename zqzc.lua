@@ -24,7 +24,7 @@ local S={
 	autoBlock=false,
 	autoParry=false,parryRange=32,
 	autoUlt=false,autoSkill=false,
-	aimOn=false,aimRange=160,
+	aimOn=false,aimRange=60,
 	-- 自动
 	farmOn=false,farmPrio="最近",farmRange=400,tpOff=3,
 	auraOn=false,auraRange=14,
@@ -280,6 +280,32 @@ local function faceTarget(t)
 	root.CFrame=CFrame.lookAt(root.Position,root.Position+d.Unit)
 	return true
 end
+local camScriptable=false
+local function camLock(t)
+	local cam=WS.CurrentCamera
+	local ch,root=me()
+	if not cam or not root or not t or not t.hrp or not t.hrp.Parent then return end
+	local tp=t.hrp.Position+Vector3.new(0,1.5,0)
+	local from=root.Position+Vector3.new(0,3,0)
+	local d=tp-from
+	if d.Magnitude<0.15 then return end
+	local dir=d.Unit
+	local pos=from-dir*11+Vector3.new(0,1.5,0)
+	pcall(function()
+		if cam.CameraType~=Enum.CameraType.Scriptable then
+			cam.CameraType=Enum.CameraType.Scriptable
+			camScriptable=true
+		end
+		cam.CFrame=CFrame.lookAt(pos,tp)
+	end)
+end
+local function camUnlock()
+	if not camScriptable then return end
+	local cam=WS.CurrentCamera
+	if cam then pcall(function() cam.CameraType=Enum.CameraType.Custom end) end
+	camScriptable=false
+end
+
 local function doM1()
 	if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent and tgt.dist<=S.aimRange then
 		pcall(faceTarget,tgt)
@@ -805,6 +831,7 @@ end
 local function unloadAll()
 	if blockHeld then pcall(releaseF) end
 	pcall(flyStop)
+	pcall(camUnlock)
 	for _,e in ipairs(espList) do
 		if e.bb then pcall(function() e.bb:Destroy() end) end
 	end
@@ -830,8 +857,8 @@ do
 	y=rowToggle(pg,y,"自动弹反","autoParry")
 	y=rowSlider(pg,y,"弹反距离","parryRange",8,80,2,"格")
 	y=rowNote(pg,y,"目标")
-	y=rowToggle(pg,y,"自瞄玩家","aimOn")
-	y=rowSlider(pg,y,"自瞄距离","aimRange",20,600,10,"格")
+	y=rowToggle(pg,y,"自瞄玩家","aimOn",function(on) if not on then pcall(camUnlock) end end)
+	y=rowSlider(pg,y,"自瞄距离","aimRange",1,100,1,"格")
 	y=rowToggle(pg,y,"自动开大","autoUlt")
 	y=rowToggle(pg,y,"自动放技能","autoSkill")
 	rowNote(pg,y,"")
@@ -1079,11 +1106,14 @@ task.spawn(function()
 				if S.aimOn then want=math.max(want,S.aimRange) end
 				if S.farmOn then want=math.max(want,S.farmRange) end
 				if S.auraOn then want=math.max(want,S.auraRange) end
-				if S.autoSkill then want=math.max(want,200) end
+				if S.autoSkill then want=math.max(want,20) end
 				if S.hlTarget then want=math.max(want,600) end
 				if want>0 then tgt=pickTarget(want,S.farmPrio) else tgt=nil end
 				if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent and tgt.dist<=S.aimRange then
 					pcall(faceTarget,tgt)
+					pcall(camLock,tgt)
+				else
+					camUnlock()
 				end
 				if S.farmOn and tgt and now>=nextTp then
 					nextTp=now+0.12
@@ -1116,7 +1146,7 @@ task.spawn(function()
 					tryParry()
 				end
 				if S.autoUlt then tryUlt() end
-				if S.autoSkill and tgt then trySkill() end
+				if S.autoSkill and tgt and tgt.dist<=20 then trySkill() end
 				local wantAtk=false
 				if S.autoM1 then wantAtk=true end
 				if S.farmOn and tgt then wantAtk=true end
