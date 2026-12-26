@@ -2867,33 +2867,26 @@ local function qlGet()
 	return v
 end
 function hiqApply()
-	if S.HiQ then
-		if not HQ_SAVE then
-			HQ_SAVE={
-				gs=LIGHT.GlobalShadows, eds=LIGHT.EnvironmentDiffuseScale, ess=LIGHT.EnvironmentSpecularScale,
-				fe=LIGHT.FogEnd, ql=qlGet(),
-			}
-		end
-		pcall(function() settings().Rendering.QualityLevel=Enum.QualityLevel.Level10 end)
-		pcall(function()
+	pcall(function()
+		if S.HiQ then
+			if not HQ_SAVE then
+				HQ_SAVE={gs=LIGHT.GlobalShadows,eds=LIGHT.EnvironmentDiffuseScale,ess=LIGHT.EnvironmentSpecularScale}
+			end
+			-- 只做温和增强：全局阴影 + 环境反射/漫反射；不动画质档位、不动雾
 			LIGHT.GlobalShadows=true
-			LIGHT.EnvironmentDiffuseScale=1
-			LIGHT.EnvironmentSpecularScale=1
-			if (LIGHT.FogEnd or 0)<5000 then LIGHT.FogEnd=5000 end
-		end)
-	else
-		local sv=HQ_SAVE HQ_SAVE=nil
-		if sv then
-			-- 关掉 = 还原成打开前抓到的原始档位（不再强制降到 Level01）
-			pcall(function() if sv.ql~=nil then settings().Rendering.QualityLevel=sv.ql end end)
-			pcall(function()
-				LIGHT.GlobalShadows=sv.gs
-				LIGHT.EnvironmentDiffuseScale=sv.eds
-				LIGHT.EnvironmentSpecularScale=sv.ess
-				LIGHT.FogEnd=sv.fe
-			end)
+			LIGHT.EnvironmentDiffuseScale=math.max(HQ_SAVE.eds or 0,0.55)
+			LIGHT.EnvironmentSpecularScale=math.max(HQ_SAVE.ess or 0,0.65)
+		else
+			local sv=HQ_SAVE HQ_SAVE=nil
+			if sv then
+				pcall(function()
+					LIGHT.GlobalShadows=sv.gs
+					LIGHT.EnvironmentDiffuseScale=sv.eds
+					LIGHT.EnvironmentSpecularScale=sv.ess
+				end)
+			end
 		end
-	end
+	end)
 end
 hd(pgV,"画面") T(pgV,"普通夜视","NV",false) T(pgV,"超亮夜视","NVX",false) T(pgV,"去雾","NoFog",false) T(pgV,"防摄像机晃动","NoShake",false) T(pgV,"自由视角","FC",false) nb(pgV,"自由视角速度","FCSpd",S.FCSpd,"1-15",1,15)
 tg(pgV,"修改天空颜色（客户端）",false,function(v)
@@ -2909,14 +2902,7 @@ sg(pgV,"选择颜色",{"黑色","白色","黄色","青色","蓝色","绿色","�
 tg(pgV,"增强画质",false,function(v)
 	S.HiQ=v
 	pcall(hiqApply)
-	local q=qlGet()
-	pcall(function()
-		if v then
-			wxToast(q==Enum.QualityLevel.Level10 and "画质已拉到最高" or "画质档位改不动（执行器不支持 settings）· 只加了阴影")
-		else
-			wxToast("画质已还原为打开前的设置")
-		end
-	end)
+	pcall(function() wxToast(v and "已开启：全局阴影 + 环境反射（不动画质档位和雾）" or "已还原画质设置") end)
 end)
 --==== 新增：水面反射 / 倒影 / 切换天气 / 切换时间（全客户端）====
 local TER=workspace:FindFirstChildOfClass("Terrain")
@@ -2934,25 +2920,53 @@ local function waterApply()
 	end)
 end
 local REFL={}
+local mirrorGen=0
 local function mirrorApply()
 	pcall(function()
 		if S.Mirror then
-			local n=0
-			for _,d in ipairs(workspace:GetDescendants()) do
-				if n>=1500 then break end
-				if d:IsA("BasePart") and REFL[d]==nil then
-					local ch=LP.Character
-					if not (ch and d:IsDescendantOf(ch)) then
-						REFL[d]=d.Reflectance
-						pcall(function() if d.Reflectance<0.35 then d.Reflectance=0.35 end end)
+			-- 环境反射拉满一点，让“玻璃质感”更明显
+			if not REFL.env then
+				REFL.env={spec=LIGHT.EnvironmentSpecularScale}
+				pcall(function() LIGHT.EnvironmentSpecularScale=1 end)
+			end
+			mirrorGen=mirrorGen+1
+			local gen=mirrorGen
+			-- 不设上限、分段执行（每 300 个部件让一帧），整张地图的建筑都刷上倒影
+			task.spawn(function()
+				local n=0
+				local ch=LP.Character
+				for _,d in ipairs(workspace:GetDescendants()) do
+					if mirrorGen~=gen then break end
+					if d:IsA("BasePart") then
+						local skip=false
+						if ch and d:IsDescendantOf(ch) then skip=true end
+						if not skip then
+							local m=d:FindFirstAncestorOfClass("Model")
+							if m and P:GetPlayerFromCharacter(m) then skip=true end
+						end
+						if not skip and REFL[d]==nil then
+							local ok,v=pcall(function() return d.Reflectance end)
+							if ok and v<0.6 then
+								REFL[d]=v
+								pcall(function() d.Reflectance=0.6 end)
+							end
+						end
 						n=n+1
+						if n%300==0 then task.wait() end
 					end
 				end
-			end
+			end)
 		else
+			mirrorGen=mirrorGen+1
 			for p,v in pairs(REFL) do
-				if p and p.Parent then pcall(function() p.Reflectance=v end) end
-				REFL[p]=nil
+				if type(p)=="Instance" then
+					if p.Parent then pcall(function() p.Reflectance=v end) end
+					REFL[p]=nil
+				end
+			end
+			if REFL.env then
+				local e=REFL.env REFL.env=nil
+				pcall(function() LIGHT.EnvironmentSpecularScale=e.spec end)
 			end
 		end
 	end)
@@ -2961,45 +2975,75 @@ local WXWS={}
 local function weatherClean()
 	local cam=workspace.CurrentCamera
 	if cam then for _,c in ipairs(cam:GetChildren()) do if c.Name=="wx_weather" then pcall(function() c:Destroy() end) end end end
+	if WXWS.part then pcall(function() WXWS.part:Destroy() end) WXWS.part=nil end
+	if WXWS.conn then pcall(function() WXWS.conn:Disconnect() end) WXWS.conn=nil end
 end
 local function weatherApply()
 	pcall(function()
 		if not WXWS.init then
-			WXWS.init=true WXWS.fe=LIGHT.FogEnd WXWS.fs=LIGHT.FogStart WXWS.br=LIGHT.Brightness WXWS.am=LIGHT.Ambient
+			WXWS.init=true
+			WXWS.fe=LIGHT.FogEnd WXWS.fs=LIGHT.FogStart WXWS.fc=LIGHT.FogColor
+			WXWS.br=LIGHT.Brightness WXWS.am=LIGHT.Ambient
 		end
-		LIGHT.FogEnd=WXWS.fe LIGHT.FogStart=WXWS.fs LIGHT.Brightness=WXWS.br LIGHT.Ambient=WXWS.am
+		LIGHT.FogEnd=WXWS.fe LIGHT.FogStart=WXWS.fs LIGHT.FogColor=WXWS.fc
+		LIGHT.Brightness=WXWS.br LIGHT.Ambient=WXWS.am
 		weatherClean()
 		local w=S.Weather or "晴天"
 		if w=="晴天" then return end
-		local dens,rate,size,em=nil,0,0.12,false
-		if w=="下雨" then dens=0.55 rate=1200 size=0.12
-		elseif w=="暴雨" then dens=0.75 rate=3000 size=0.16
-		elseif w=="下雪" then dens=0.35 rate=1600 size=0.3
-		elseif w=="雾蒙蒙" then dens=0.18 rate=0 end
-		if dens and (WXWS.fe or 0)>0 then LIGHT.FogEnd=math.max(80,(WXWS.fe or 1000)*dens) end
-		if w=="暴雨" then LIGHT.Brightness=(WXWS.br or 2)-0.6
-		elseif w=="下雨" then LIGHT.Brightness=(WXWS.br or 2)-0.35
-		elseif w=="下雪" then LIGHT.Brightness=(WXWS.br or 2)+0.5
-		elseif w=="雾蒙蒙" then LIGHT.Ambient=(WXWS.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(210,215,220),0.6) end
-		if rate>0 then
-			local cam=workspace.CurrentCamera
-			if cam then
-				local e=Instance.new("ParticleEmitter")
-				e.Name="wx_weather"
-				e.Texture="rbxasset://textures/particles/sparkles_main.dds"
-				e.Rate=rate
-				e.Lifetime=NumberRange.new(0.4,0.9)
-				e.Speed=NumberRange.new(40,70)
-				e.SpreadAngle=Vector2.new(8,8)
-				e.Rotation=NumberRange.new(0,360)
-				e.RotSpeed=NumberRange.new(0,0)
-				e.Size=NumberSequence.new(size)
-				e.Transparency=NumberSequence.new(0.35)
-				e.Color=ColorSequence.new(w=="下雪" and Color3.fromRGB(255,255,255) or Color3.fromRGB(150,190,255))
-				e.EmissionDirection=Enum.NormalId.Bottom
-				pcall(function() e.Parent=cam end)
-			end
+		if w=="雾蒙蒙" then
+			-- 远处全是雾：60 格开始起雾，520 格以外完全被雾吃掉
+			LIGHT.FogStart=60
+			LIGHT.FogEnd=520
+			LIGHT.FogColor=Color3.fromRGB(198,204,214)
+			LIGHT.Ambient=(WXWS.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(210,215,220),0.6)
+			return
 		end
+		local rate,life,speed,size,acc,color
+		if w=="下雨" then
+			rate,life,speed,size,acc,color=420,NumberRange.new(0.9,1.3),NumberRange.new(160,210),0.09,Vector3.new(0,-140,0),Color3.fromRGB(175,205,255)
+		elseif w=="暴雨" then
+			rate,life,speed,size,acc,color=700,NumberRange.new(0.7,1.0),NumberRange.new(220,280),0.11,Vector3.new(0,-220,0),Color3.fromRGB(165,195,245)
+		elseif w=="下雪" then
+			rate,life,speed,size,acc,color=260,NumberRange.new(2.2,3.6),NumberRange.new(14,26),0.16,Vector3.new(0,-23,0),Color3.fromRGB(255,255,255)
+		end
+		if not rate then return end
+		if w=="暴雨" then
+			LIGHT.Brightness=(WXWS.br or 2)-0.6
+			LIGHT.FogStart=math.min(WXWS.fs or 0,120)
+			LIGHT.FogEnd=math.min(WXWS.fe or 800,600)
+		elseif w=="下雨" then
+			LIGHT.Brightness=(WXWS.br or 2)-0.35
+		elseif w=="下雪" then
+			LIGHT.Brightness=(WXWS.br or 2)+0.5
+		end
+		-- 粒子发射器必须挂在 BasePart 上（以前挂在 Camera 上完全不发射），
+		-- 用一块全透明 Part 跟着相机，40×40 的范围盖住画面
+		local part=Instance.new("Part")
+		part.Name="wx_weather_part"
+		part.Anchored=true part.CanCollide=false part.CanQuery=false part.CanTouch=false
+		part.Transparency=1 part.Size=Vector3.new(40,1,40)
+		part.Parent=workspace
+		WXWS.part=part
+		local e=Instance.new("ParticleEmitter")
+		e.Name="wx_weather"
+		e.Texture="rbxasset://textures/particles/sparkles_main.dds"
+		e.Rate=rate
+		e.Lifetime=life
+		e.Speed=speed
+		e.SpreadAngle=Vector2.new(3,3)
+		e.Acceleration=acc
+		e.Size=NumberSequence.new(size)
+		e.Transparency=NumberSequence.new(0.35)
+		e.Color=ColorSequence.new(color)
+		e.EmissionDirection=Enum.NormalId.Bottom
+		e.Shape=Enum.ParticleEmitterShape.Box
+		e.ShapeStyle=Enum.ParticleEmitterShapeStyle.Volume
+		e.Parent=part
+		WXWS.conn=RS.RenderStepped:Connect(function()
+			local cam=workspace.CurrentCamera
+			if not cam or not part or not part.Parent then return end
+			part.CFrame=cam.CFrame*CFrame.new(0,18,-8)
+		end)
 	end)
 end
 local TIMES={["日出"]=6.0,["白天"]=9.0,["中午"]=12.0,["午后"]=15.5,["夜晚"]=22.5}
