@@ -753,7 +753,7 @@ end
 local icon=B("TextButton",{Size=UDim2.fromOffset(32,32),Position=pn.Position,BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=0.58,BorderSizePixel=0,ZIndex=100,Visible=false,Text="",AutoButtonColor=false,Parent=gui})
 B("UICorner",{CornerRadius=UDim.new(0.5,0),Parent=icon})
 B("UIStroke",{Color=Color3.fromRGB(255,255,255),Transparency=0.4,Thickness=1.4,Parent=icon})
-B("TextLabel",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text="WX",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=C.accent,Parent=icon})
+B("TextLabel",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text="ZEN-NIN",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=C.accent,Parent=icon})
 local idrag=false local i0=nil local iP=nil
 icon.InputBegan:Connect(function(i) if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseButton1 then idrag=true i0=i.Position iP=icon.Position end end)
 UIS.InputChanged:Connect(function(i) if not idrag then return end if i.UserInputType==Enum.UserInputType.Touch or i.UserInputType==Enum.UserInputType.MouseMovement then local d=i.Position-i0 icon.Position=UDim2.new(iP.X.Scale,iP.X.Offset+d.X,iP.Y.Scale,iP.Y.Offset+d.Y) end end)
