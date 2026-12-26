@@ -114,7 +114,7 @@ do
 		local ok,ds=pcall(function() return par:GetDescendants() end)
 		if not ok or not ds then return end
 		for _,d in ipairs(ds) do
-			if d:IsA("Highlight") and (d.Name=="wxhl" or d.Name=="wxnpchl") then
+			if d:IsA("Highlight") and (d.Name=="wxhl" or d.Name=="wxnpchl" or d.Name=="ZQZC_TGT") then
 				pcall(function() d:Destroy() end)
 			end
 		end
