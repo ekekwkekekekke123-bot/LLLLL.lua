@@ -1376,7 +1376,7 @@ do
 		local ContentT=Content
 		if not (AS and AS.CreateEditableImage and ContentT and ContentT.fromObject) then return end
 		local N=64
-		local CH=12
+		local CH=6
 		local img=AS:CreateEditableImage({Size=Vector2.new(N,N)})
 		if not img then return end
 		local buf=buffer.create(N*N*4)
