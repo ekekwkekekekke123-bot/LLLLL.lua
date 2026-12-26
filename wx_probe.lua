@@ -55,7 +55,7 @@ if not grabbed or type(src) ~= "string" then
 	log("== FETCH FAIL ==  " .. tostring(src))
 	return
 end
-if #src < 100 or string.find(src, "404: Not Found", 1, true) then
+if #src < 100 then
 	log("== BAD CONTENT == len=" .. #src)
 	return
 end
