@@ -2163,150 +2163,102 @@ function T(par,l,k,dv) TGS=TGS or {} local rw,pl,kn,set2=tg(par,l,dv,function(v)
 _G.wxPickColor=function(tb,sw)
 	cpt=tb cps=sw if sw then swA.BackgroundColor3=tb.Col end cpH,cpS,cpV=tb.Col:ToHSV() cpA=tonumber(tb.A) or 1 cpOrigA=cpA cpOrig=(cpt and cpt.Col) or (cpTbl and cpTbl[cpKey2]) cpTitle.Text="颜色" cpSync() cpv.Visible=true cpBlock.Visible=true
 end
---===== 范围修改页 =====
+--===== 碰撞箱（原范围修改：不再加 hitbox，直接改角色实际碰撞箱） =====
 do
 	local pr=_G.wxR
 	if pr then
-		S.RgOn=S.RgOn or false
-		S.RgTarget=S.RgTarget or "仅玩家"
-		S.RgPart=S.RgPart or "身体"
-		S.RgScale=tonumber(S.RgScale) or 10
-		S.RgAlpha=tonumber(S.RgAlpha) or 0.7
-		S.RgColor=S.RgColor or "红色"
-		S.RgTeam=S.RgTeam or false
-		S.RgAlive=S.RgAlive or true
-		S.RgNear=S.RgNear or false
-		S.RgBox=S.RgBox or false
-		S.RgPhys=S.RgPhys or true
-		S.RgLight=S.RgLight or false
-						local colMap={["红色"]=Color3.fromRGB(255,60,60),["蓝色"]=Color3.fromRGB(70,130,255),["绿色"]=Color3.fromRGB(60,230,110),["白色"]=Color3.fromRGB(255,255,255),["黄色"]=Color3.fromRGB(255,215,60),["紫色"]=Color3.fromRGB(170,90,255),["橙色"]=Color3.fromRGB(255,150,50),["粉色"]=Color3.fromRGB(255,120,190)}
+		S.CbOn=S.CbOn or false
+		S.CbTarget=S.CbTarget or "仅玩家"
+		S.CbPart=S.CbPart or "身体"
+		S.CbScale=tonumber(S.CbScale) or 2
+		S.CbColor=S.CbColor or "红色"
+		S.CbTeam=S.CbTeam or false
+		S.CbAlive=S.CbAlive or true
+		S.CbNear=S.CbNear or false
+		S.CbBox=S.CbBox or false
+		local colMap={["红色"]=Color3.fromRGB(255,60,60),["蓝色"]=Color3.fromRGB(70,130,255),["绿色"]=Color3.fromRGB(60,230,110),["白色"]=Color3.fromRGB(255,255,255),["黄色"]=Color3.fromRGB(255,215,60),["紫色"]=Color3.fromRGB(170,90,255),["橙色"]=Color3.fromRGB(255,150,50),["粉色"]=Color3.fromRGB(255,120,190)}
 		local O={}
 		local function restore(ch)
 			local t=O[ch]
 			if t then
 				for p,sz in pairs(t) do
-					if p and p.Parent then
-						pcall(function() p.Size=sz.s p.Transparency=sz.t p.Color=sz.c p.Material=sz.m end)
-					end
+					if p and p.Parent then pcall(function() p.Size=sz end) end
 				end
 				O[ch]=nil
 			end
-					local b=ch and ch:FindFirstChild("WX_RG")
-			if b then pcall(function() b:Destroy() end) end
-local hl=ch and ch:FindFirstChild("WX_RG_HL")
-			if hl then pcall(function() hl:Destroy() end) end
-		end
-				local function clearOne(ch)
-			local b=ch and ch:FindFirstChild("WX_RG")
-			if b then pcall(function() b:Destroy() end) end
-			local hl=ch and ch:FindFirstChild("WX_RG_HL")
+			local hl=ch and ch:FindFirstChild("WX_CB_HL")
 			if hl then pcall(function() hl:Destroy() end) end
 		end
 		local function clearAll()
 			for _,pl in ipairs(game:GetService("Players"):GetPlayers()) do
-				if pl.Character then pcall(clearOne,pl.Character) end
+				if pl.Character then pcall(restore,pl.Character) end
 			end
-			for _,m in ipairs(workspace:GetChildren()) do
-				if m:IsA("Model") then pcall(clearOne,m) end
-			end
-		end		
-local function apply(ch)
-						local pl=game:GetService("Players"):GetPlayerFromCharacter(ch)
-			if S.RgTarget=="仅玩家" and not pl then return end
-			if S.RgTarget=="仅NPC" and pl then return end
-			if S.RgTeam and pl and pl.Team and LP.Team and pl.Team==LP.Team then return end
+			for ch in pairs(O) do pcall(restore,ch) end
+		end
+		local function apply(ch)
+			local ps=game:GetService("Players")
+			local pl=ps:GetPlayerFromCharacter(ch)
+			if S.CbTarget=="仅玩家" and not pl then return end
+			if S.CbTarget=="仅NPC" and pl then return end
+			if S.CbTeam and pl and pl.Team and LP.Team and pl.Team==LP.Team then return end
 			local hum=ch:FindFirstChildOfClass("Humanoid")
-			if S.RgAlive and hum and hum.Health<=0 then return end
-			local head=(S.RgPart=="头部")
-			local anchor=head and ch:FindFirstChild("Head") or ch:FindFirstChild("HumanoidRootPart")
+			if S.CbAlive and hum and hum.Health<=0 then return end
+			local anchor=(S.CbPart=="头部") and ch:FindFirstChild("Head") or ch:FindFirstChild("HumanoidRootPart")
 			if not anchor then return end
 			local my=LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
-			if S.RgNear and my and (anchor.Position-my.Position).Magnitude<6 then pcall(clearOne,ch) return end
-			local col=(S.RgColor=="彩虹" and Color3.fromHSV((tick()/4)%1,0.9,1)) or (colMap[S.RgColor] or Color3.fromRGB(255,60,60))
-			local sz
-			if head then
-				sz=anchor.Size*S.RgScale
-		else
-								local ok,ex=false,nil			
-sz=Vector3.new(2,5,2)*math.clamp(S.RgScale,1,10)
-			end
-			local box=ch:FindFirstChild("WX_RG")
-			if not box then
-				box=Instance.new("Part")
-				box.Name="WX_RG"
-				box.CanCollide=false
-				box.CanQuery=true
-				box.Massless=true
-				box.Anchored=false
-				box.TopSurface=Enum.SurfaceType.Smooth
-				box.BottomSurface=Enum.SurfaceType.Smooth
-				box.Material=Enum.Material.SmoothPlastic
-				box.Size=sz
-				box.CFrame=anchor.CFrame
-				box.Transparency=S.RgAlpha
-				box.Parent=ch
-				local w=Instance.new("WeldConstraint")
-				w.Part0=anchor w.Part1=box w.Parent=box
-			end
-			if head then
-				box.Shape=Enum.PartType.Ball
-			else
-				box.Shape=Enum.PartType.Block
-			end
-			box.Size=sz
-			box.Transparency=math.clamp(S.RgAlpha,0,1)
-			box.Color=col
-			box.CanCollide=(not S.RgPhys)
-					local hl=ch:FindFirstChild("WX_RG_HL")
-			if S.RgBox then
+			if S.CbNear and my and (anchor.Position-my.Position).Magnitude<6 then pcall(restore,ch) return end
+			local f=math.clamp(tonumber(S.CbScale) or 1,1,10)
+			if not O[ch] then O[ch]={} end
+			local t=O[ch]
+			if not t[anchor] then t[anchor]=anchor.Size end
+			local base=t[anchor]
+			local ns=Vector3.new(base.X*f,base.Y*f,base.Z*f)
+			if anchor.Size~=ns then pcall(function() anchor.Size=ns end) end
+			local col=colMap[S.CbColor] or colMap["红色"]
+			local hl=ch:FindFirstChild("WX_CB_HL")
+			if S.CbBox then
 				if not hl then
 					hl=Instance.new("Highlight")
-					hl.Name="WX_RG_HL"
-					hl.Adornee=box
-					hl.FillTransparency=0.85
-					hl.OutlineTransparency=0
-										hl.DepthMode=Enum.HighlightDepthMode.Occluded
-					hl.Parent=box
+					hl.Name="WX_CB_HL"
+					hl.FillTransparency=1 hl.OutlineTransparency=0
+					hl.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+					hl.Parent=ch
 				end
-				hl.FillColor=col
-				hl.OutlineColor=col
+				hl.OutlineColor=col hl.FillColor=col
 			elseif hl then
 				pcall(function() hl:Destroy() end)
 			end
-end
-task.spawn(function()
+		end
+		task.spawn(function()
 			while true do
 				task.wait(0.25)
-				if S.RgOn then
+				if S.CbOn then
 					for _,pl in ipairs(game:GetService("Players"):GetPlayers()) do
 						local ch=pl.Character
 						if ch and pl~=LP and ch:FindFirstChild("HumanoidRootPart") then pcall(apply,ch) end
 					end
-									if S.RgTarget~="仅玩家" then
+					if S.CbTarget~="仅玩家" then
 						for _,m in ipairs(workspace:GetChildren()) do
 							if m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") and not game:GetService("Players"):GetPlayerFromCharacter(m) then
 								pcall(apply,m)
 							end
 						end
 					end
-else
+				else
 					for ch in pairs(O) do pcall(restore,ch) end
 				end
 			end
 		end)
-		hd(pr,"范围")
-				tg(pr,"开启范围",false,function(v) S.RgOn=v if not v then clearAll() end end)
-		sg(pr,"选择生效目标",{"仅玩家","仅NPC","所有"},S.RgTarget,function(v) S.RgTarget=v clearAll() end)
-		sg(pr,"选择修改部位",{"身体","头部"},S.RgPart,function(v) S.RgPart=v clearAll() end)
-		nb(pr,"范围大小","RgScale",10,"1-10 倍",1,10)
-		nb(pr,"透明度","RgAlpha",0.7,"0-1",0,1)
-		sg(pr,"范围颜色",{"红色","蓝色","绿色","白色","黄色","紫色","橙色","粉色"},S.RgColor,function(v) S.RgColor=v clearAll() end)
-		tg(pr,"队伍检测过滤",false,function(v) S.RgTeam=v clearAll() end)
-		tg(pr,"活体检测过滤",true,function(v) S.RgAlive=v clearAll() end)
-		tg(pr,"近身范围保护",false,function(v) S.RgNear=v clearAll() end)
-		tg(pr,"显示外框轮廓",false,function(v) S.RgBox=v clearAll() end)
-		tg(pr,"Hitbox 物理保护",true,function(v) S.RgPhys=v end)
-		tg(pr,"高亮发光特效",false,function(v) S.RgLight=v end)
+		hd(pr,"碰撞箱")
+		tg(pr,"开启碰撞箱修改",false,function(v) S.CbOn=v if not v then clearAll() end end)
+		sg(pr,"选择生效目标",{"仅玩家","仅NPC","所有"},S.CbTarget,function(v) S.CbTarget=v clearAll() end)
+		sg(pr,"选择修改部位",{"身体","头部"},S.CbPart,function(v) S.CbPart=v clearAll() end)
+		nb(pr,"碰撞箱大小（倍）","CbScale",S.CbScale,"1-10",1,10)
+		sg(pr,"轮廓颜色",{"红色","蓝色","绿色","白色","黄色","紫色","橙色","粉色"},S.CbColor,function(v) S.CbColor=v clearAll() end)
+		tg(pr,"队伍检测过滤",false,function(v) S.CbTeam=v clearAll() end)
+		tg(pr,"活体检测过滤",true,function(v) S.CbAlive=v clearAll() end)
+		tg(pr,"近身保护",false,function(v) S.CbNear=v clearAll() end)
+		tg(pr,"显示轮廓高亮",false,function(v) S.CbBox=v end)
 	end
 end
 --===== 传送页 =====
@@ -2917,6 +2869,7 @@ local function waterApply()
 end
 local REFL={}
 local mirrorGen=0
+local mirrorConn=nil
 local function mirrorApply()
 	pcall(function()
 		if S.Mirror then
@@ -2927,6 +2880,24 @@ local function mirrorApply()
 			end
 			mirrorGen=mirrorGen+1
 			local gen=mirrorGen
+			if not mirrorConn then
+				mirrorConn=workspace.DescendantAdded:Connect(function(d)
+					if not S.Mirror then return end
+					if d:IsA("BasePart") then
+						task.defer(function()
+							if not S.Mirror or not d.Parent then return end
+							local ch=LP.Character
+							if ch and d:IsDescendantOf(ch) then return end
+							local m=d:FindFirstAncestorOfClass("Model")
+							if m and P:GetPlayerFromCharacter(m) then return end
+							if REFL[d]==nil then
+								local ok,v=pcall(function() return d.Reflectance end)
+								if ok and v<0.65 then REFL[d]=v pcall(function() d.Reflectance=0.65 end) end
+							end
+						end)
+					end
+				end)
+			end
 			-- 不设上限、分段执行（每 300 个部件让一帧），整张地图的建筑都刷上倒影
 			task.spawn(function()
 				local n=0
@@ -2942,9 +2913,9 @@ local function mirrorApply()
 						end
 						if not skip and REFL[d]==nil then
 							local ok,v=pcall(function() return d.Reflectance end)
-							if ok and v<0.6 then
+							if ok and v<0.65 then
 								REFL[d]=v
-								pcall(function() d.Reflectance=0.6 end)
+								pcall(function() d.Reflectance=0.65 end)
 							end
 						end
 						n=n+1
@@ -2954,6 +2925,7 @@ local function mirrorApply()
 			end)
 		else
 			mirrorGen=mirrorGen+1
+			if mirrorConn then pcall(function() mirrorConn:Disconnect() end) mirrorConn=nil end
 			for p,v in pairs(REFL) do
 				if typeof(p)=="Instance" then
 					if p.Parent then pcall(function() p.Reflectance=v end) end
