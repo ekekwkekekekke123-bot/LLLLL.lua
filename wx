@@ -4512,6 +4512,173 @@ end
 	nb(pgV,"镜头最大缩放距离","ZoomVal",S.ZoomVal or 400,"1-2000",1,2000)
 end)()
 
+--===== 真实镜面（ViewportFrame 伪反射；范围 55 固定，刷新 10fps 固定）=====
+;(function()
+	local VIEW=55
+	local MAXCLONE=140
+	local RS2=RS
+	local mirror=nil
+	local surf=nil
+	local vf=nil
+	local world=nil
+	local cam2=nil
+	local clones={}
+	local tBuild=0
+
+	local function clearClones()
+		for o,c in pairs(clones) do
+			if c then pcall(function() c:Destroy() end) end
+		end
+		clones={}
+	end
+	local function teardown()
+		clearClones()
+		if mirror then pcall(function() mirror:Destroy() end) end
+		mirror=nil surf=nil vf=nil world=nil cam2=nil
+	end
+
+	local function ensure()
+		if mirror and mirror.Parent then return true end
+		local ok=pcall(function()
+			mirror=Instance.new("Part")
+			mirror.Name="wx_mirror_plane"
+			mirror.Anchored=true
+			mirror.CanCollide=false
+			mirror.CanQuery=false
+			mirror.CanTouch=false
+			mirror.Size=Vector3.new(26,0.05,26)
+			mirror.Transparency=1
+			mirror.Color=Color3.new(0,0,0)
+			mirror.Material=Enum.Material.SmoothPlastic
+			mirror.CastShadow=false
+			mirror.Parent=workspace
+			surf=Instance.new("SurfaceGui")
+			surf.Name="WXMirrorGui"
+			surf.Face=Enum.NormalId.Top
+			surf.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud
+			surf.PixelsPerStud=12
+			surf.LightInfluence=0
+			surf.AlwaysOnTop=true
+			surf.Parent=mirror
+			vf=Instance.new("ViewportFrame")
+			vf.Size=UDim2.fromScale(1,1)
+			vf.BackgroundColor3=Color3.fromRGB(0,0,0)
+			vf.BackgroundTransparency=0
+			vf.LightColor=Color3.new(1,1,1)
+			vf.Ambient=Color3.fromRGB(200,200,200)
+			vf.LightDirection=Vector3.new(0,1,0.5)
+			vf.Parent=surf
+			world=Instance.new("WorldModel")
+			world.Parent=vf
+			cam2=Instance.new("Camera")
+			cam2.FieldOfView=70
+			cam2.Parent=vf
+			vf.CurrentCamera=cam2
+		end)
+		if not ok then teardown() return false end
+		return true
+	end
+
+	local function reflectPt(p,pp,n)
+		return p - n*((p-pp):Dot(n)*2)
+	end
+	local function mirrorCFrame(cf,pp,n)
+		local pos=reflectPt(cf.Position,pp,n)
+		local lk=cf.LookVector - n*(cf.LookVector:Dot(n)*2)
+		local up=cf.UpVector - n*(cf.UpVector:Dot(n)*2)
+		return CFrame.lookAt(pos,pos+lk,up)
+	end
+
+	local function rebuild(charOK,buildOK)
+		local ch=LP.Character
+		local root=ch and ch:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		local center=root.Position
+		local list={}
+		local P2=game:GetService("Players")
+		local ok,ds=pcall(function() return workspace:GetDescendants() end)
+		if not ok or not ds then return end
+		for i=1,#ds do
+			local d=ds[i]
+			if d:IsA("BasePart") and d~=mirror and d.Name~="wx_puddle" and d.Name~="wx_weather_part" then
+				local isChar=false
+				local m=d:FindFirstAncestorOfClass("Model")
+				if m and P2:GetPlayerFromCharacter(m) then isChar=true end
+				local skip=false
+				if isChar and not charOK then skip=true end
+				if (not isChar) and not buildOK then skip=true end
+				if not skip then
+					local dist=(d.Position-center).Magnitude
+					if dist<=VIEW then list[#list+1]={d,dist} end
+				end
+			end
+		end
+		table.sort(list,function(a,b) return a[2]<b[2] end)
+		local want={}
+		for i=1,math.min(#list,MAXCLONE) do want[list[i][1]]=true end
+		for o,c in pairs(clones) do
+			if not want[o] then pcall(function() c:Destroy() end) clones[o]=nil end
+		end
+		for o in pairs(want) do
+			if not clones[o] then
+				local ok2,c=pcall(function() return o:Clone() end)
+				if ok2 and c then
+					c.Anchored=true
+					if c:IsA("BasePart") then c.CanCollide=false c.CanQuery=false c.CanTouch=false end
+					local subs=c:GetDescendants()
+					for j=#subs,1,-1 do
+						local x=subs[j]
+						if x:IsA("Script") or x:IsA("LocalScript") or x:IsA("ModuleScript") or x:IsA("ParticleEmitter") or x:IsA("Trail") or x:IsA("Beam") or x:IsA("Sound") or x:IsA("ProximityPrompt") then
+							pcall(function() x:Destroy() end)
+						end
+					end
+					c.Parent=world
+					clones[o]=c
+				end
+			end
+		end
+	end
+
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			pcall(function()
+				if not S.MirrorVF then
+					if mirror then teardown() end
+					return
+				end
+				if not ensure() then return end
+				local ch=LP.Character
+				local root=ch and ch:FindFirstChild("HumanoidRootPart")
+				local cam=workspace.CurrentCamera
+				if not root or not cam then return end
+				local look=cam.CFrame.LookVector
+				local flat=Vector3.new(look.X,0,look.Z)
+				if flat.Magnitude<0.01 then flat=Vector3.new(0,0,-1) end
+				flat=flat.Unit
+				local wantPos=root.Position+flat*9
+				local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude
+				rp.FilterDescendantsInstances={ch,mirror}
+				local hit=workspace:Raycast(wantPos+Vector3.new(0,6,0),Vector3.new(0,-16,0),rp)
+				local pp
+				if hit then pp=hit.Position+Vector3.new(0,0.05,0) else pp=Vector3.new(wantPos.X,root.Position.Y-3,wantPos.Z) end
+				mirror.CFrame=CFrame.new(pp)
+				cam2.CFrame=mirrorCFrame(cam.CFrame,pp,Vector3.new(0,1,0))
+				cam2.FieldOfView=cam.FieldOfView
+				local now=os.clock()
+				if now>=tBuild then
+					tBuild=now+0.5
+					rebuild(S.MirrorChar~=false,S.MirrorBuild~=false)
+				end
+			end)
+		end
+	end)
+
+	hd(pgV,"真实镜面（ViewportFrame）")
+	tg(pgV,"真实镜面",false,function(v) S.MirrorVF=v if not v then teardown() end end)
+	tg(pgV,"镜面包含角色",true,function(v) S.MirrorChar=v end)
+	tg(pgV,"镜面包含建筑",true,function(v) S.MirrorBuild=v end)
+end)()
 _rest()
 end
 local _wxok,_wxerr=xpcall(_main,function(e) return tostring(e).."\n"..debug.traceback("",2) end)
