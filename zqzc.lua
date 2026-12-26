@@ -129,7 +129,7 @@ local function comm()
 end
 local synth=false
 local CAP={}
-local CAPLOG={}
+local SEEN={}
 local dbg
 local function fire(p)
 	local r=comm()
@@ -228,15 +228,22 @@ pcall(function()
 				local t=a[1]
 				local goal=t.Goal
 				if goal then
-					if not synth and (t.Tick~=nil or t.Mobile~=nil or t.MousePos~=nil) then
-						if not CAP[goal] then
-							local cp={}
-							for k,v in pairs(t) do cp[k]=v end
-							CAP[goal]=cp
+					if not synth then
+						if not SEEN[goal] then
+							SEEN[goal]=true
 							local ks={}
-							for k in pairs(cp) do ks[#ks+1]=tostring(k) end
+							for k,v in pairs(t) do ks[#ks+1]=tostring(k).."="..tostring(typeof(v)) end
 							table.sort(ks)
-							if dbg then pcall(dbg,"采样 "..tostring(goal).." 字段: "..table.concat(ks,",")) end
+							if dbg then pcall(dbg,"采样 "..tostring(goal).."："..table.concat(ks," ")) end
+						end
+						if not CAP[goal] then
+							local n=0
+							for _ in pairs(t) do n=n+1 end
+							if n>=2 then
+								local cp={}
+								for k,v in pairs(t) do cp[k]=v end
+								CAP[goal]=cp
+							end
 						end
 					end
 					if S.aimOn and goal=="LeftClick" and t.MousePos~=nil then
@@ -704,6 +711,42 @@ local function toastMsg(msg)
 	end)
 end
 
+--==== 选项选择栏（点开列表选，mm2 风格） ====
+local pickGui=nil
+local function closePicker()
+	if pickGui then pcall(function() pickGui:Destroy() end) pickGui=nil end
+end
+local function openPicker(title,opts,cur,cb)
+	closePicker()
+	local sg=mk("ScreenGui",{Name="zqzc_pick",IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=9000},core)
+	pickGui=sg
+	local shade=mk("TextButton",{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.new(0,0,0),BackgroundTransparency=0.4,Text="",AutoButtonColor=false,ZIndex=1},sg)
+	shade.MouseButton1Click:Connect(closePicker)
+	local w=math.min(260,math.max(180,math.floor(vp.X*0.72)))
+	local rowH=32
+	local show=math.min(#opts,8)
+	local h=show*rowH+72
+	local bx=math.floor((vp.X-w)/2)
+	local by=math.floor((vp.Y-h)/2)
+	local box=mk("Frame",{Size=UDim2.fromOffset(w,h),Position=UDim2.fromOffset(bx,by),BackgroundColor3=U.bg,BorderSizePixel=0,Active=true,ZIndex=2},sg)
+	mk("UIStroke",{Color=Color3.fromRGB(120,110,98),Transparency=0.2},box)
+	mk("TextLabel",{Size=UDim2.new(1,-20,0,26),Position=UDim2.fromOffset(12,6),BackgroundTransparency=1,Text=title,Font=Enum.Font.GothamBold,TextSize=12,TextColor3=U.accent,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=3},box)
+	local sf=mk("ScrollingFrame",{Size=UDim2.new(1,-16,h-66),Position=UDim2.fromOffset(8,36),BackgroundTransparency=1,BorderSizePixel=0,CanvasSize=UDim2.new(0,0,0,#opts*rowH),ScrollBarThickness=2,ScrollBarImageColor3=U.off,ScrollingDirection=Enum.ScrollingDirection.Y,ZIndex=3},box)
+	for i,o in ipairs(opts) do
+		local sel=(o==cur)
+		local b=mk("TextButton",{Size=UDim2.new(1,-4,0,rowH-4),Position=UDim2.fromOffset(2,(i-1)*rowH+2),BackgroundColor3=sel and U.accent or U.row,BorderSizePixel=0,Text=tostring(o),Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=sel and Color3.new(1,1,1) or U.txt,AutoButtonColor=false,ZIndex=4},sf)
+		mk("UIStroke",{Color=Color3.fromRGB(150,140,128),Transparency=0.4},b)
+		local val=o
+		b.MouseButton1Click:Connect(function()
+			closePicker()
+			pcall(cb,val)
+		end)
+	end
+	local cb2=mk("TextButton",{Size=UDim2.fromOffset(84,26),Position=UDim2.new(1,-96,1,-36),BackgroundColor3=U.off,BorderSizePixel=0,Text="取消",Font=Enum.Font.GothamMedium,TextSize=11,TextColor3=U.txt,AutoButtonColor=false,ZIndex=4},box)
+	mk("UIStroke",{Color=Color3.fromRGB(150,140,128),Transparency=0.4},cb2)
+	cb2.MouseButton1Click:Connect(closePicker)
+end
+
 --==== 控件（mm2 那套：30 高行 + 32×18 开关 + 细滑条） ====
 local uiSet={}
 local function rowToggle(page,y,label,key,onChange)
@@ -794,14 +837,11 @@ local function rowCycle(page,y,label,optsFn,key,onChange)
 	row.MouseButton1Click:Connect(function()
 		local opts=optsFn and optsFn() or {}
 		if #opts==0 then return end
-		local idx=0
-		for i,o in ipairs(opts) do
-			if o==S[key] then idx=i break end
-		end
-		local nv=opts[(idx%#opts)+1]
-		S[key]=nv
-		render()
-		if onChange then pcall(onChange,nv) end
+		openPicker(label,opts,S[key],function(v)
+			S[key]=v
+			render()
+			if onChange then pcall(onChange,v) end
+		end)
 	end)
 	uiSet[key]=function(v) S[key]=v render() end
 	render()
