@@ -1312,26 +1312,18 @@ local gui=B("ScreenGui",{Name="wx_Menu_"..tostring(math.random(100000,999999)),R
 local vp0=(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(800,360)
 local PW=340 local PH=250
 local BGID=""
-local icon=B("TextButton",{Size=UDim2.fromOffset(32,32),Position=UDim2.new(1,-48,0,60),BackgroundColor3=Color3.fromRGB(34,34,38),Text="wx",Font=Enum.Font.GothamBold,TextSize=11,TextColor3=W,AutoButtonColor=false,ZIndex=200,Parent=gui}) R(icon,0) SK(icon,W,0.6)
+local icon=B("TextButton",{Size=UDim2.fromOffset(32,32),Position=UDim2.new(1,-48,0,60),BackgroundColor3=Color3.fromRGB(246,249,252),Text="wx",Font=Enum.Font.GothamBlack,TextSize=13,TextColor3=Color3.fromRGB(0,0,0),TextStrokeColor3=Color3.fromRGB(255,255,255),TextStrokeTransparency=0,AutoButtonColor=false,ZIndex=200,Parent=gui}) R(icon,0) SK(icon,Color3.fromRGB(255,244,222),0.12)
 function wxInitGlass()
-	icon.BackgroundColor3=Color3.fromRGB(236,250,252) icon.BackgroundTransparency=0.7 icon.TextColor3=Color3.fromRGB(150,242,238) icon.ClipsDescendants=true
-	local ig=Instance.new("UIGradient") ig.Rotation=105
-	ig.Color=ColorSequence.new{ColorSequenceKeypoint.new(0,W),ColorSequenceKeypoint.new(0.42,Color3.fromRGB(198,244,248)),ColorSequenceKeypoint.new(1,Color3.fromRGB(126,206,222))}
-	ig.Transparency=NumberSequence.new{NumberSequenceKeypoint.new(0,0.5),NumberSequenceKeypoint.new(0.45,0.86),NumberSequenceKeypoint.new(1,0.6)}
-	ig.Parent=icon
+	-- 液态玻璃打底 + 四周细细的暖白边框；wx 字: 黑色 + 白色描边（粗黑几何体）
+	icon.BackgroundColor3=Color3.fromRGB(246,249,252) icon.BackgroundTransparency=0.7 icon.ClipsDescendants=true
+	icon.TextColor3=Color3.fromRGB(0,0,0) icon.Font=Enum.Font.GothamBlack icon.TextSize=13
+	icon.TextStrokeColor3=Color3.fromRGB(255,255,255) icon.TextStrokeTransparency=0
+	local ig=icon:FindFirstChildOfClass("UIGradient")
+	if not ig then ig=Instance.new("UIGradient") ig.Rotation=105 ig.Parent=icon end
+	ig.Color=ColorSequence.new{ColorSequenceKeypoint.new(0,Color3.fromRGB(255,255,255)),ColorSequenceKeypoint.new(0.5,Color3.fromRGB(232,240,246)),ColorSequenceKeypoint.new(1,Color3.fromRGB(198,212,224))}
+	ig.Transparency=NumberSequence.new{NumberSequenceKeypoint.new(0,0.42),NumberSequenceKeypoint.new(0.5,0.86),NumberSequenceKeypoint.new(1,0.66)}
 	local igs=icon:FindFirstChildOfClass("UIStroke")
-	if igs then igs.Color=Color3.fromRGB(150,242,238) igs.Transparency=0.3 igs.Thickness=1.2 end
-	local igf=B("Frame",{Size=UDim2.new(1,-2,1,-2),Position=UDim2.fromOffset(1,1),BackgroundTransparency=1,ZIndex=201,Parent=icon}) R(igf,0)
-	local igk=Instance.new("UIStroke") igk.Color=Color3.fromRGB(150,242,238) igk.Thickness=1 igk.Transparency=0.75 igk.Parent=igf
-	local isw=B("Frame",{Size=UDim2.new(0.4,0,1,0),Position=UDim2.fromOffset(-14,0),BackgroundColor3=W,BorderSizePixel=0,ZIndex=202,Parent=icon})
-	local isg=Instance.new("UIGradient") isg.Transparency=NumberSequence.new{NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(0.5,0.2),NumberSequenceKeypoint.new(1,1)} isg.Parent=isw
-	task.spawn(function()
-		while icon.Parent do
-			isw.Position=UDim2.fromOffset(-14,0)
-			local t=TS:Create(isw,TweenInfo.new(1.5,Enum.EasingStyle.Quad,Enum.EasingDirection.InOut),{Position=UDim2.fromOffset(34,0)})
-			t:Play() t.Completed:Wait() task.wait(1.2)
-		end
-	end)
+	if igs then igs.Color=Color3.fromRGB(255,244,222) igs.Transparency=0.12 igs.Thickness=1 end
 end
 wxInitGlass()
 local pn=B("Frame",{Size=UDim2.fromOffset(PW,PH),Position=UDim2.fromOffset(math.floor((vp0.X-PW)/2),math.floor((vp0.Y-PH)/2)),BackgroundColor3=C.bg,BackgroundTransparency=0.05,Visible=false,ClipsDescendants=true,ZIndex=10,Parent=gui}) R(pn,12) SK(pn,Color3.fromRGB(120,110,98),0.55)
@@ -2910,6 +2902,101 @@ tg(pgV,"增强画质",false,function(v)
 		end
 	end)
 end)
+--==== 新增：水面反射 / 倒影 / 切换天气 / 切换时间（全客户端）====
+local TER=workspace:FindFirstChildOfClass("Terrain")
+local FXS={}
+local function waterApply()
+	pcall(function()
+		if not TER then TER=workspace:FindFirstChildOfClass("Terrain") end
+		if not TER then return end
+		if S.WatRef then
+			if FXS.wr==nil then FXS.wr=TER.WaterReflectance FXS.wt=TER.WaterTransparency end
+			TER.WaterReflectance=1 TER.WaterTransparency=0.03
+		elseif FXS.wr~=nil then
+			TER.WaterReflectance=FXS.wr TER.WaterTransparency=FXS.wt FXS.wr=nil
+		end
+	end)
+end
+local REFL={}
+local function mirrorApply()
+	pcall(function()
+		if S.Mirror then
+			local n=0
+			for _,d in ipairs(workspace:GetDescendants()) do
+				if n>=1500 then break end
+				if d:IsA("BasePart") and REFL[d]==nil then
+					local ch=LP.Character
+					if not (ch and d:IsDescendantOf(ch)) then
+						REFL[d]=d.Reflectance
+						pcall(function() if d.Reflectance<0.35 then d.Reflectance=0.35 end end)
+						n=n+1
+					end
+				end
+			end
+		else
+			for p,v in pairs(REFL) do
+				if p and p.Parent then pcall(function() p.Reflectance=v end) end
+				REFL[p]=nil
+			end
+		end
+	end)
+end
+local WXWS={}
+local function weatherClean()
+	local cam=workspace.CurrentCamera
+	if cam then for _,c in ipairs(cam:GetChildren()) do if c.Name=="wx_weather" then pcall(function() c:Destroy() end) end end end
+end
+local function weatherApply()
+	pcall(function()
+		if not WXWS.init then
+			WXWS.init=true WXWS.fe=LIGHT.FogEnd WXWS.fs=LIGHT.FogStart WXWS.br=LIGHT.Brightness WXWS.am=LIGHT.Ambient
+		end
+		LIGHT.FogEnd=WXWS.fe LIGHT.FogStart=WXWS.fs LIGHT.Brightness=WXWS.br LIGHT.Ambient=WXWS.am
+		weatherClean()
+		local w=S.Weather or "晴天"
+		if w=="晴天" then return end
+		local dens,rate,size,em=nil,0,0.12,false
+		if w=="下雨" then dens=0.55 rate=1200 size=0.12
+		elseif w=="暴雨" then dens=0.75 rate=3000 size=0.16
+		elseif w=="下雪" then dens=0.35 rate=1600 size=0.3
+		elseif w=="雾蒙蒙" then dens=0.18 rate=0 end
+		if dens and (WXWS.fe or 0)>0 then LIGHT.FogEnd=math.max(80,(WXWS.fe or 1000)*dens) end
+		if w=="暴雨" then LIGHT.Brightness=(WXWS.br or 2)-0.6
+		elseif w=="下雨" then LIGHT.Brightness=(WXWS.br or 2)-0.35
+		elseif w=="下雪" then LIGHT.Brightness=(WXWS.br or 2)+0.5
+		elseif w=="雾蒙蒙" then LIGHT.Ambient=(WXWS.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(210,215,220),0.6) end
+		if rate>0 then
+			local cam=workspace.CurrentCamera
+			if cam then
+				local e=Instance.new("ParticleEmitter")
+				e.Name="wx_weather"
+				e.Texture="rbxasset://textures/particles/sparkles_main.dds"
+				e.Rate=rate
+				e.Lifetime=NumberRange.new(0.4,0.9)
+				e.Speed=NumberRange.new(40,70)
+				e.SpreadAngle=Vector2.new(8,8)
+				e.Rotation=NumberRange.new(0,360)
+				e.RotSpeed=NumberRange.new(0,0)
+				e.Size=NumberSequence.new(size)
+				e.Transparency=NumberSequence.new(0.35)
+				e.Color=ColorSequence.new(w=="下雪" and Color3.fromRGB(255,255,255) or Color3.fromRGB(150,190,255))
+				e.EmissionDirection=Enum.NormalId.Bottom
+				pcall(function() e.Parent=cam end)
+			end
+		end
+	end)
+end
+local TIMES={["日出"]=6.0,["白天"]=9.0,["中午"]=12.0,["午后"]=15.5,["夜晚"]=22.5}
+local function timeApply()
+	pcall(function()
+		local t=TIMES[S.DayTime or "白天"]
+		if t then LIGHT.ClockTime=t end
+	end)
+end
+tg(pgV,"水面反射",false,function(v) S.WatRef=v pcall(waterApply) end)
+tg(pgV,"倒影",false,function(v) S.Mirror=v pcall(mirrorApply) end)
+sg(pgV,"切换天气",{"晴天","下雨","暴雨","下雪","雾蒙蒙"},S.Weather or "晴天",function(v) S.Weather=v pcall(weatherApply) end)
+sg(pgV,"切换时间",{"日出","白天","中午","午后","夜晚"},S.DayTime or "白天",function(v) S.DayTime=v pcall(timeApply) end)
 sg(pgV,"切换画面感",{"冷清","电影","写实","凄凉","鲜艳","原生"},S.Look,function(v) S.Look=v pcall(lookApply) end)
 hd(pgW,"危险")
 bt(pgW,"自杀",function() local _,h=chr() if h then pcall(function() h.Health=0 end) end end)
