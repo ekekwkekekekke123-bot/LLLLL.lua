@@ -2888,6 +2888,7 @@ local function waterApply()
 	end)
 end
 local REFL={}
+local MATBACK={}
 local mirrorGen=0
 local mirrorConn=nil
 local function mirrorApply()
@@ -2912,7 +2913,12 @@ local function mirrorApply()
 							if m and P:GetPlayerFromCharacter(m) then return end
 							if REFL[d]==nil then
 								local ok,v=pcall(function() return d.Reflectance end)
-								if ok and v<0.85 then REFL[d]=v pcall(function() d.Reflectance=0.85 end) end
+								if ok and v<0.85 then
+									REFL[d]=v
+									if MATBACK[d]==nil then MATBACK[d]=d.Material end
+									pcall(function() d.Reflectance=0.85 end)
+									if MATBACK[d]~=Enum.Material.SmoothPlastic then pcall(function() d.Material=Enum.Material.SmoothPlastic end) end
+								end
 							end
 						end)
 					end
@@ -2942,7 +2948,9 @@ local function mirrorApply()
 							local ok,v=pcall(function() return d.Reflectance end)
 							if ok and v<0.85 then
 								REFL[d]=v
+								if MATBACK[d]==nil then MATBACK[d]=d.Material end
 								pcall(function() d.Reflectance=0.85 end)
+								if MATBACK[d]~=Enum.Material.SmoothPlastic then pcall(function() d.Material=Enum.Material.SmoothPlastic end) end
 							end
 						end
 						n=n+1
@@ -2958,6 +2966,10 @@ local function mirrorApply()
 					if p.Parent then pcall(function() p.Reflectance=v end) end
 					REFL[p]=nil
 				end
+			end
+			for p,m in pairs(MATBACK) do
+				if typeof(p)=="Instance" and p.Parent then pcall(function() p.Material=m end) end
+				MATBACK[p]=nil
 			end
 			if REFL.env then
 				local e=REFL.env REFL.env=nil
