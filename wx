@@ -106,6 +106,26 @@ function wxXRSet(st)
 end
 local function _main()
 local P=game:GetService("Players") local RS=game:GetService("RunService") local UI=game:GetService("UserInputService") local TS=game:GetService("TweenService") local LP=P.LocalPlayer
+
+--===== 清理上一次 wx 遗留的 wxhl Highlight（全场只有 31 个 Highlight 名额，旧实例不清会顶掉新的）=====
+do
+	local function sweepHL(par)
+		if not par then return end
+		local ok,ds=pcall(function() return par:GetDescendants() end)
+		if not ok or not ds then return end
+		for _,d in ipairs(ds) do
+			if d:IsA("Highlight") and (d.Name=="wxhl" or d.Name=="wxnpchl") then
+				pcall(function() d:Destroy() end)
+			end
+		end
+	end
+	pcall(function()
+		for _,pl in ipairs(game:GetService("Players"):GetPlayers()) do
+			if pl.Character then sweepHL(pl.Character) end
+		end
+	end)
+	pcall(function() sweepHL(workspace.CurrentCamera) end)
+end
 local PG0=LP:WaitForChild("PlayerGui")
 for _,g in ipairs(PG0:GetChildren()) do if g:IsA("ScreenGui") and string.sub(g.Name,1,3)=="wx_" then g:Destroy() end end
 local function safeParent()
@@ -2892,12 +2912,19 @@ local function mirrorApply()
 							if m and P:GetPlayerFromCharacter(m) then return end
 							if REFL[d]==nil then
 								local ok,v=pcall(function() return d.Reflectance end)
-								if ok and v<0.65 then REFL[d]=v pcall(function() d.Reflectance=0.65 end) end
+								if ok and v<0.85 then REFL[d]=v pcall(function() d.Reflectance=0.85 end) end
 							end
 						end)
 					end
 				end)
 			end
+			-- 每 0.5 秒强制把环境反射拉满（有些游戏会自己把它改回 0）
+			task.spawn(function()
+				while S.Mirror and mirrorGen==gen do
+					task.wait(0.5)
+					pcall(function() LIGHT.EnvironmentSpecularScale=1 end)
+				end
+			end)
 			-- 不设上限、分段执行（每 300 个部件让一帧），整张地图的建筑都刷上倒影
 			task.spawn(function()
 				local n=0
@@ -2913,9 +2940,9 @@ local function mirrorApply()
 						end
 						if not skip and REFL[d]==nil then
 							local ok,v=pcall(function() return d.Reflectance end)
-							if ok and v<0.65 then
+							if ok and v<0.85 then
 								REFL[d]=v
-								pcall(function() d.Reflectance=0.65 end)
+								pcall(function() d.Reflectance=0.85 end)
 							end
 						end
 						n=n+1
@@ -3832,13 +3859,6 @@ for _,o in ipairs(workspace.CurrentCamera:GetChildren()) do
 	if o:IsA("Highlight") and o.Name=="wxhl" then o:Destroy() end
 end
 local HLP={}
-local NHL={}
-local function freeNHL()
-	for _,o in ipairs(NHL) do
-		if o then pcall(function() o:Destroy() end) end
-	end
-	NHL={}
-end
 local function getHL(i)
 	local h=HLP[i]
 	if h and not h.Parent then h=nil HLP[i]=nil end
@@ -3896,51 +3916,17 @@ if S.NpcHl then
 	end
 		if #list==0 then
 		if next(HLP) then freeHL() end
-		if next(NHL) then freeNHL() end
 	else
-		local n=math.min(#list,30)
-		-- NPC 高亮：改用 BoxHandleAdornment，不占 Roblox 全场 31 个 Highlight 的上限
-		local hn=0
+		-- 全场 Highlight 最多 31 个：这里最多占 16 个，其余名额留给玩家透视高亮
+		local n=math.min(#list,16)
 		for i=1,n do
+			local h=getHL(i)
 			local it=list[i]
-			if it[4]==1 then
-				hn=hn+1
-				local p=it[1]:FindFirstChild("HumanoidRootPart") or it[1].PrimaryPart or it[1]:FindFirstChildWhichIsA("BasePart")
-				if p then
-					local o=NHL[hn]
-					if o and not o.Parent then o=nil NHL[hn]=nil end
-					if not o then
-						o=Instance.new("BoxHandleAdornment")
-						o.Name="wxnpchl"
-						o.AlwaysOnTop=true
-						o.ZIndex=5
-						o.Transparency=0.65
-						o.Color3=Color3.fromRGB(0,255,180)
-						NHL[hn]=o
-					end
-					o.Adornee=p
-					o.Size=Vector3.new(p.Size.X+1.6,p.Size.Y+1.6,p.Size.Z+1.6)
-					if o.Parent~=p then pcall(function() o.Parent=p end) end
-				end
-			end
+			h.Adornee=it[1]
+			h.OutlineColor=(it[4]==1) and Color3.fromRGB(0,255,180) or Color3.fromRGB(255,225,130)
+			h.Enabled=true
 		end
-		for i=hn+1,#NHL do
-			local o=NHL[i]
-			if o then pcall(function() o:Destroy() end) NHL[i]=nil end
-		end
-		-- 其它（互动提示等）继续走 Highlight 池
-		local hi=0
-		for i=1,n do
-			local it=list[i]
-			if it[4]~=1 then
-				hi=hi+1
-				local h=getHL(hi)
-				h.Adornee=it[1]
-				h.OutlineColor=Color3.fromRGB(255,225,130)
-				h.Enabled=true
-			end
-		end
-		for i=hi+1,30 do
+		for i=n+1,30 do
 			local h=HLP[i]
 			if h then h.Enabled=false h.Adornee=nil end
 		end
