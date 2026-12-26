@@ -198,7 +198,19 @@ local function aimAt(t)
 	return CFrame.lookAt(tp,tp+d)
 end
 local function mouseCF()
-	-- 自瞄时相机已经锁在目标身上，直接取镜头射线命中点，和真人出手的 MousePos 一致
+	-- 自瞄时 MousePos 取角色前方近点（避免把 60 格外目标点当成鼠标点导致服务端判定距离过远）
+	if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent then
+		local ch,root=me()
+		if root then
+			local tp=tgt.hrp.Position
+			local d=Vector3.new(tp.X-root.Position.X,0,tp.Z-root.Position.Z)
+			if d.Magnitude>0.05 then
+				d=d.Unit
+				local p=root.Position+Vector3.new(0,1.5,0)+d*4
+				return CFrame.lookAt(p,p+d)
+			end
+		end
+	end
 	return camCF()
 end
 
@@ -305,6 +317,10 @@ local function camUnlock()
 end
 
 local function doM1()
+	-- 出手瞬间把角色朝向掰向目标（不改相机锁；只在出拳这一下，平时不转）
+	if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent and tgt.dist<=S.aimRange then
+		pcall(faceTarget,tgt)
+	end
 	local ok=fire(buildPayload("LeftClick"))
 	if ok then
 		task.wait(0.05)
@@ -565,9 +581,9 @@ local function makeESP(pl,c)
 	local bb=mk("BillboardGui",{Name="ZQZC_ESP",Size=UDim2.fromOffset(130,46),AlwaysOnTop=true,MaxDistance=900,Adornee=hrp,Parent=gui})
 	bb.StudsOffsetWorldSpace=Vector3.new(0,3.4,0)
 	mk("TextLabel",{Size=UDim2.new(1,0,0,14),BackgroundTransparency=1,Text=pl.Name,Font=Enum.Font.GothamSemibold,TextSize=11,TextColor3=C.txt,TextStrokeColor3=Color3.new(0,0,0),TextStrokeTransparency=0.35,TextYAlignment=Enum.TextYAlignment.Center,Parent=bb})
-	local hpbg=mk("Frame",{Size=UDim2.fromOffset(7,28),Position=UDim2.fromOffset(4,16),BackgroundColor3=Color3.fromRGB(30,30,36),BackgroundTransparency=0.2,BorderSizePixel=0,Parent=bb})
+	local hpbg=mk("Frame",{Size=UDim2.new(1,-16,0,5),Position=UDim2.fromOffset(8,15),BackgroundColor3=Color3.fromRGB(30,30,36),BackgroundTransparency=0.2,BorderSizePixel=0,Parent=bb})
 	corner(hpbg,2)
-	local hpf=mk("Frame",{Size=UDim2.new(1,0,1,0),AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,0,1,0),BackgroundColor3=C.green,BorderSizePixel=0,Parent=hpbg})
+	local hpf=mk("Frame",{Size=UDim2.new(1,0,1,0),BackgroundColor3=C.green,BorderSizePixel=0,Parent=hpbg})
 	corner(hpf,2)
 	return {pl=pl,char=c,bb=bb,hpbg=hpbg,hpf=hpf}
 end
@@ -605,32 +621,50 @@ local function espSync()
 		local hum=e.char:FindFirstChildOfClass("Humanoid")
 		if hum then
 			local f=math.clamp(hum.Health/math.max(hum.MaxHealth,1),0,1)
-			e.hpf.Size=UDim2.new(1,0,f,0)
+			e.hpf.Size=UDim2.new(f,0,1,0)
 			e.hpf.BackgroundColor3=(f>0.6 and C.green) or (f>0.3 and C.accent) or C.red
 			e.hpbg.Visible=S.espHp
 		end
 	end
 end
 local hlInst=nil
+local hlBox=nil
 local hlChar=nil
+local function hlClear()
+	if hlInst then pcall(function() hlInst:Destroy() end) hlInst=nil end
+	if hlBox then pcall(function() hlBox:Destroy() end) hlBox=nil end
+	hlChar=nil
+end
 local function hlSync()
 	local t=(S.hlTarget and tgt) or nil
 	if t and t.char and t.char.Parent then
 		if hlChar~=t.char or not hlInst then
-			if hlInst then hlInst:Destroy() end
+			hlClear()
 			hlInst=Instance.new("Highlight")
 			hlInst.Name="ZQZC_TGT"
-			hlInst.FillColor=C.accent
-			hlInst.FillTransparency=0.8
-			hlInst.OutlineColor=C.accent
-			hlInst.OutlineSize=2
+			hlInst.FillColor=Color3.fromRGB(255,210,90)
+			hlInst.FillTransparency=0.82
+			hlInst.OutlineColor=Color3.fromRGB(255,210,90)
+			hlInst.OutlineSize=3
 			hlInst.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+			hlInst.Adornee=t.char
 			hlInst.Parent=t.char
+			local hrp=t.hrp
+			if hrp then
+				hlBox=Instance.new("BoxHandleAdornment")
+				hlBox.Name="ZQZC_TGT_BOX"
+				hlBox.Adornee=hrp
+				hlBox.AlwaysOnTop=true
+				hlBox.ZIndex=5
+				hlBox.Transparency=0.75
+				hlBox.Color3=Color3.fromRGB(255,210,90)
+				hlBox.Size=Vector3.new(4.2,5.6,4.2)
+				hlBox.Parent=gui
+			end
 			hlChar=t.char
 		end
 	else
-		if hlInst then hlInst:Destroy() hlInst=nil end
-		hlChar=nil
+		hlClear()
 	end
 end
 
@@ -850,7 +884,7 @@ local function unloadAll()
 	for _,e in ipairs(espList) do
 		if e.bb then pcall(function() e.bb:Destroy() end) end
 	end
-	if hlInst then pcall(function() hlInst:Destroy() end) hlInst=nil end
+	pcall(hlClear)
 	pcall(function() if DBG.gui then DBG.gui:Destroy() end end)
 	pcall(function() gui:Destroy() end)
 end
