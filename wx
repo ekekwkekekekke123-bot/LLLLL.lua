@@ -4687,6 +4687,186 @@ end)()
 	tg(pgV,"镜面包含角色",true,function(v) S.MirrorChar=v end)
 	tg(pgV,"镜面包含建筑",true,function(v) S.MirrorBuild=v end)
 end)()
+--===== 第4批：自动扳机（Triggerbot） + 角色修改 =====
+;(function()
+	local UIS2=game:GetService("UserInputService")
+	local VIM=game:GetService("VirtualInputManager")
+	local P2=game:GetService("Players")
+
+	-- 点击位置红点
+	local dotGui=B("ScreenGui",{Name="wx_trigdot_"..tostring(math.random(100000,999999)),IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=6000,Parent=safeParent()})
+	local dot=B("Frame",{Size=UDim2.fromOffset(7,7),AnchorPoint=Vector2.new(.5,.5),BackgroundColor3=Color3.fromRGB(255,40,40),BorderSizePixel=0,Visible=false,Parent=dotGui})
+	R(dot,0.5)
+
+	-- 移动端按钮
+	local bGui=B("ScreenGui",{Name="wx_trigbtn_"..tostring(math.random(100000,999999)),IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=6001,Parent=safeParent()})
+	local btn=B("TextButton",{Size=UDim2.fromOffset(65,65),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.new(0.5,0,0.64,0),BackgroundColor3=C.row,BackgroundTransparency=0.15,Text="扳机",Font=Enum.Font.GothamBold,TextSize=14,TextColor3=C.txt,AutoButtonColor=false,Visible=false,Parent=bGui})
+	R(btn,0.5)
+	local dragging2=false
+	btn.InputBegan:Connect(function(ip)
+		if ip.UserInputType==Enum.UserInputType.Touch or ip.UserInputType==Enum.UserInputType.MouseButton1 then
+			if S.TrigLock then return end
+			dragging2=true
+		end
+	end)
+	btn.InputChanged:Connect(function(ip)
+		if dragging2 and (ip.UserInputType==Enum.UserInputType.Touch or ip.UserInputType==Enum.UserInputType.MouseMovement) then
+			local p=btn.Position
+			btn.Position=UDim2.new(p.X.Scale,p.X.Offset+ip.Delta.X,p.Y.Scale,p.Y.Offset+ip.Delta.Y)
+		end
+	end)
+	btn.InputEnded:Connect(function() dragging2=false end)
+	btn.Activated:Connect(function() S.TrigOn=not S.TrigOn end)
+
+	local function tgPass(nm)
+		local w=S.AiWhite
+		if type(w)=="string" and w~="" then
+			if string.find(","..string.lower(w)..",",","..string.lower(nm)..",",1,true) then return false end
+		end
+		local b=S.AiBlack
+		if type(b)=="string" and b~="" then
+			if not string.find(","..string.lower(b)..",",","..string.lower(nm)..",",1,true) then return false end
+		end
+		return true
+	end
+	local function tgInvuln(c,pl)
+		if not c then return false end
+		if c:FindFirstChildOfClass("ForceField") then return true end
+		local h=c:FindFirstChildOfClass("Humanoid")
+		for _,o in ipairs({c,pl,h}) do
+			if o then
+				local ok,ats=pcall(function() return o:GetAttributes() end)
+				if ok and ats then
+					for k,v in pairs(ats) do
+						if v==true then
+							local lk=string.lower(tostring(k))
+							if string.find(lk,"invul") or string.find(lk,"god") or string.find(lk,"shield") or string.find(lk,"protect") then return true end
+						end
+					end
+				end
+			end
+		end
+		return false
+	end
+
+	local nextTrig=0
+	task.spawn(function()
+		while true do
+			task.wait(0.02)
+			pcall(function()
+				local bsz=math.clamp(tonumber(S.TrigBtnSize) or 65,30,200)
+				if btn.Visible~=S.TrigBtn then btn.Visible=S.TrigBtn end
+				if btn.AbsoluteSize.X<bsz-1 or btn.AbsoluteSize.X>bsz+1 then btn.Size=UDim2.fromOffset(bsz,bsz) end
+				if not S.TrigOn then
+					if dot.Visible then dot.Visible=false end
+					return
+				end
+				local now=os.clock()
+				if now<nextTrig then return end
+				local cam=workspace.CurrentCamera
+				if not cam then return end
+				local vp=cam.ViewportSize
+				local cx,cy=vp.X/2,vp.Y/2
+				local fr=math.clamp(tonumber(S.AimFov) or 55,0,250)
+				local best,bd=nil,fr
+				for _,p in ipairs(P2:GetPlayers()) do
+					if p~=LP and tgPass(p.Name) then
+						local c=p.Character
+						local hr=c and c:FindFirstChild("HumanoidRootPart")
+						local hu=c and c:FindFirstChildOfClass("Humanoid")
+						if hr and hu and hu.Health>0 and (not S.AiNoInv or not tgInvuln(c,p)) then
+							local s,on=cam:WorldToViewportPoint(hr.Position)
+							if on then
+								local d=math.sqrt((s.X-cx)^2+(s.Y-cy)^2)
+								if d<bd then best=s bd=d end
+							end
+						end
+					end
+				end
+				if best then
+					local x=math.floor(best.X+(tonumber(S.TrigOffX) or 0))
+					local y=math.floor(best.Y+(tonumber(S.TrigOffY) or 0))
+					if S.TrigDot then dot.Visible=true dot.Position=UDim2.fromOffset(x,y) else dot.Visible=false end
+					local cps=math.clamp(tonumber(S.TrigCps) or 10,1,20)
+					nextTrig=now+1/cps
+					pcall(function()
+						VIM:SendMouseButtonEvent(x,y,0,true,1)
+						VIM:SendMouseButtonEvent(x,y,0,false,1)
+					end)
+				else
+					dot.Visible=false
+				end
+			end)
+		end
+	end)
+
+	--===== 角色修改 =====
+	S.CharC1=S.CharC1 or {Col=Color3.fromRGB(255,255,255)}
+	S.CharC2=S.CharC2 or {Col=Color3.fromRGB(0,0,0)}
+	local CHSAVE={}
+	local MATS={["原版"]=nil,["Pulse"]=Enum.Material.Neon,["ForceField"]=Enum.Material.ForceField,["Neon"]=Enum.Material.Neon,["Glass"]=Enum.Material.Glass,["Tween"]=Enum.Material.Glass,["SmoothPlastic"]=Enum.Material.SmoothPlastic,["ForceOverlay"]=Enum.Material.ForceField,["Water"]=Enum.Material.Water}
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			pcall(function()
+				local ch=LP.Character
+				if not ch then return end
+				if S.CharFx then
+					local c1=(S.CharC1 and S.CharC1.Col) or Color3.new(1,1,1)
+					local c2=(S.CharC2 and S.CharC2.Col) or Color3.new(0,0,0)
+					local mode=S.CharMode or "原色"
+					local spd=tonumber(S.CharSpd) or 3
+					local mat=MATS[S.CharMat or "原版"]
+					local t=os.clock()*spd
+					for _,d in ipairs(ch:GetDescendants()) do
+						if d:IsA("BasePart") then
+							if not CHSAVE[d] then CHSAVE[d]={c=d.Color,m=d.Material} end
+							local col=d.Color
+							if mode=="原色" then col=CHSAVE[d].c
+							elseif mode=="单色" then col=c1
+							elseif mode=="彩虹" then col=Color3.fromHSV((t%1+1)%1,0.85,1)
+							elseif mode=="渐变" then
+								local k=math.abs(math.sin(t))%1
+								col=c1:Lerp(c2,k)
+							end
+							if d.Color~=col then pcall(function() d.Color=col end) end
+							if mat then
+								if d.Material~=mat then pcall(function() d.Material=mat end) end
+							elseif CHSAVE[d].m and d.Material~=CHSAVE[d].m then
+								pcall(function() d.Material=CHSAVE[d].m end)
+							end
+						end
+					end
+				else
+					for d,s in pairs(CHSAVE) do
+						if d.Parent then pcall(function() d.Color=s.c d.Material=s.m end) end
+						CHSAVE[d]=nil
+					end
+				end
+			end)
+		end
+	end)
+
+	--===== UI =====
+	hd(pgM,"自动扳机（Triggerbot）")
+	tg(pgM,"启用自动扳机",false,function(v) S.TrigOn=v end)
+	nb(pgM,"点击频率 CPS","TrigCps",S.TrigCps or 10,"1-20",1,20)
+	tg(pgM,"显示移动端按钮",false,function(v) S.TrigBtn=v btn.Visible=v end)
+	nb(pgM,"按钮大小","TrigBtnSize",S.TrigBtnSize or 65,"30-200",30,200)
+	tg(pgM,"锁定按钮位置",false,function(v) S.TrigLock=v end)
+	bt(pgM,"重置按钮位置（居中）",function() btn.Position=UDim2.new(0.5,0,0.64,0) end)
+	nb(pgM,"点击X轴偏移（微调）","TrigOffX",S.TrigOffX or 0,"-200-200",-200,200)
+	nb(pgM,"点击Y轴偏移（微调）","TrigOffY",S.TrigOffY or 0,"-200-200",-200,200)
+	tg(pgM,"显示实际点击位置（红点）",false,function(v) S.TrigDot=v end)
+
+	hd(pgB,"角色修改")
+	tg(pgB,"开启人物外观修改",false,function(v) S.CharFx=v end)
+	cr(pgB,"颜色1",S.CharC1)
+	cr(pgB,"颜色2",S.CharC2)
+	sg(pgB,"人物颜色模式",{"原色","单色","彩虹","渐变"},S.CharMode or "原色",function(v) S.CharMode=v end)
+	nb(pgB,"人物变色速度","CharSpd",S.CharSpd or 3,"0.1-20",0.1,20)
+	sg(pgB,"材质",{"原版","Pulse","ForceField","Neon","Glass","Tween","SmoothPlastic","ForceOverlay","Water"},S.CharMat or "原版",function(v) S.CharMat=v end)
+end)()
 _rest()
 end
 local _wxok,_wxerr=xpcall(_main,function(e) return tostring(e).."\n"..debug.traceback("",2) end)
