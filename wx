@@ -2177,7 +2177,7 @@ function apK(k)
 		elseif k=="FC" then fcSet()
 	elseif k=="SpinOn" or k=="SpinV" then spinSet()
 	elseif k=="TwOn" then twSet()
-						elseif k=="TpOn" then tpSet() elseif k=="RevOn" then wxRev() elseif k=="AutoJp" then wxAutoJump() elseif k=="AimOn" then S.FovOn=S.AimOn or S.FovOn S.FovR=55 elseif k=="XrOn" or k=="XrV" then wxXRSet(S) end
+						elseif k=="TpOn" then tpSet() elseif k=="RevOn" then wxRev() elseif k=="AutoJp" then wxAutoJump() elseif k=="AimOn" then S.FovOn=S.AimOn or S.FovOn S.FovR=55 elseif k=="XrOn" or k=="XrV" then wxXRSet(S) elseif k=="FovVal" or k=="FovOn" then if wxApplyFov then wxApplyFov() end elseif k=="ZoomVal" or k=="ZoomOn" then if wxApplyZoom then wxApplyZoom() end end
 end
 function T(par,l,k,dv) TGS=TGS or {} local rw,pl,kn,set2=tg(par,l,dv,function(v) S[k]=v apK(k) end) TGS[k]=set2 end
 _G.wxPickColor=function(tb,sw)
@@ -4361,6 +4361,155 @@ function wxRipple(b)
 	gui.DescendantAdded:Connect(function(o)
 		if o:IsA("GuiButton") then pcall(wxRipple,o) end
 	end)
+end
+--===== 第3批：画面增强 / 镜头 =====
+do
+	local L2=game:GetService("Lighting")
+	local function mkFX(cls,name)
+		local e=Instance.new(cls) e.Name=name e.Enabled=false
+		pcall(function() e.Parent=L2 end)
+		return e
+	end
+	local dof=mkFX("DepthOfFieldEffect","wx_dof") dof.FocusDistance=45 dof.InFocusRadius=26 dof.NearIntensity=0.55 dof.FarIntensity=0.2
+	local bloom=mkFX("BloomEffect","wx_bloom") bloom.Intensity=0.55 bloom.Size=26 bloom.Threshold=1.05
+	local sun=mkFX("SunRaysEffect","wx_sunrays") sun.Intensity=0.12 sun.Spread=0.65
+	local cc2=mkFX("ColorCorrectionEffect","wx_cc2")
+
+	local WSAVE=nil
+	local function wxWatEnh()
+		local ter=workspace:FindFirstChildOfClass("Terrain")
+		if not ter then return end
+		pcall(function()
+			if S.WatEnh then
+				if not WSAVE then
+					WSAVE={c=ter.WaterColor,t=ter.WaterTransparency,r=ter.WaterReflectance,ws=ter.WaterWaveSize,v=ter.WaterWaveSpeed}
+				end
+				ter.WaterColor=Color3.fromRGB(70,150,210)
+				ter.WaterTransparency=0.12
+				ter.WaterReflectance=0.85
+				ter.WaterWaveSize=0.25
+				ter.WaterWaveSpeed=12
+			elseif WSAVE then
+				local s=WSAVE WSAVE=nil
+				ter.WaterColor=s.c ter.WaterTransparency=s.t ter.WaterReflectance=s.r ter.WaterWaveSize=s.ws ter.WaterWaveSpeed=s.v
+			end
+		end)
+	end
+
+	local puddle=nil
+	local function puddleSet()
+		if S.Puddle then
+			if not (puddle and puddle.Parent) then
+				local p=Instance.new("Part")
+				p.Name="wx_puddle" p.Anchored=true p.CanCollide=false p.CanQuery=false p.CanTouch=false
+				p.Size=Vector3.new(20,0.05,20) p.Material=Enum.Material.Glass
+				p.Color=Color3.fromRGB(150,190,220) p.Transparency=0.5 p.Reflectance=0.95
+				pcall(function() p.Parent=workspace end)
+				puddle=p
+			end
+		elseif puddle then
+			pcall(function() puddle:Destroy() end) puddle=nil
+		end
+	end
+
+	local OVF=nil
+	function wxApplyFov()
+		local cam=workspace.CurrentCamera
+		if not cam then return end
+		pcall(function()
+			if S.FovOn then
+				if not OVF then OVF=cam.FieldOfView end
+				cam.FieldOfView=math.clamp(tonumber(S.FovVal) or 70,1,120)
+			elseif OVF then
+				cam.FieldOfView=OVF OVF=nil
+			end
+		end)
+	end
+
+	local OZMIN,OZMAX=nil,nil
+	function wxApplyZoom()
+		pcall(function()
+			if S.ZoomOn then
+				if OZMIN==nil then OZMIN=LP.CameraMinZoomDistance OZMAX=LP.CameraMaxZoomDistance end
+				LP.CameraMaxZoomDistance=math.clamp(tonumber(S.ZoomVal) or 400,1,2000)
+			elseif OZMIN~=nil then
+				LP.CameraMinZoomDistance=OZMIN LP.CameraMaxZoomDistance=OZMAX
+				OZMIN=nil OZMAX=nil
+			end
+		end)
+	end
+
+	local BASE=nil
+	local function baseLight()
+		if not BASE then BASE={br=L2.Brightness,am=L2.Ambient,oa=L2.OutdoorAmbient} end
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.3)
+			pcall(function()
+				baseLight()
+				if not S.NV and not S.NVX then
+					L2.Brightness=BASE.br L2.Ambient=BASE.am L2.OutdoorAmbient=BASE.oa
+				end
+				local cam=workspace.CurrentCamera
+				local ch=LP.Character
+				local root=ch and ch:FindFirstChild("HumanoidRootPart")
+				if S.MoonOn then
+					local night=false
+					local ok2,ct=pcall(function() return L2.ClockTime end)
+					if ok2 and ct then night=(ct<6 or ct>18) end
+					if night then
+						L2.Brightness=math.max(L2.Brightness,(BASE.br or 1)+0.35)
+						L2.Ambient=(BASE.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(140,165,215),0.35)
+						L2.OutdoorAmbient=(BASE.oa or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(120,145,205),0.2)
+					end
+				end
+				if S.InLight and root and ch then
+					local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude rp.FilterDescendantsInstances={ch}
+					local hit=workspace:Raycast(root.Position,Vector3.new(0,18,0),rp)
+					if hit then
+						L2.Ambient=(BASE.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.new(1,1,1),0.3)
+					end
+				end
+				if S.NoGlare and cam and cc2 then
+					local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude
+					rp.FilterDescendantsInstances=ch and {ch} or {}
+					local hit=workspace:Raycast(cam.CFrame.Position,cam.CFrame.LookVector*400,rp)
+					local bright=false
+					if not hit then bright=true
+					elseif hit.Instance and hit.Instance:IsA("BasePart") then
+						local col=hit.Instance.Color
+						if (col.R+col.G+col.B)>2.2 then bright=true end
+					end
+					cc2.Enabled=true
+					cc2.Brightness=bright and -0.12 or 0
+				elseif cc2 then
+					cc2.Brightness=0
+				end
+				if S.Puddle and puddle and root then
+					local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude
+					rp.FilterDescendantsInstances={ch,puddle}
+					local h=workspace:Raycast(root.Position+Vector3.new(0,2,0),Vector3.new(0,-14,0),rp)
+					if h then pcall(function() puddle.CFrame=CFrame.new(h.Position+Vector3.new(0,0.03,0)) end) end
+				end
+			end)
+		end
+	end)
+
+	hd(pgV,"画质增强")
+	tg(pgV,"景深",false,function(v) S.DofOn=v dof.Enabled=v end)
+	tg(pgV,"泛光",false,function(v) S.BloomOn=v bloom.Enabled=v end)
+	tg(pgV,"太阳光束",false,function(v) S.SunOn=v sun.Enabled=v end)
+	tg(pgV,"月夜增强",false,function(v) S.MoonOn=v end)
+	tg(pgV,"防过曝",false,function(v) S.NoGlare=v end)
+	tg(pgV,"室内补光",false,function(v) S.InLight=v end)
+	tg(pgV,"水面增强",false,function(v) S.WatEnh=v wxWatEnh() end)
+	tg(pgV,"实验性路面积水",false,function(v) S.Puddle=v puddleSet() end)
+	hd(pgV,"镜头")
+	tg(pgV,"修改镜头 FOV",false,function(v) S.FovOn=v wxApplyFov() end)
+	nb(pgV,"镜头 FOV 数值","FovVal",S.FovVal or 70,"1-120",1,120)
+	tg(pgV,"修改镜头缩放距离",false,function(v) S.ZoomOn=v wxApplyZoom() end)
+	nb(pgV,"镜头最大缩放距离","ZoomVal",S.ZoomVal or 400,"1-2000",1,2000)
 end
 _rest()
 end _main()
