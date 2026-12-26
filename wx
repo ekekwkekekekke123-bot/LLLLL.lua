@@ -4637,6 +4637,23 @@ if not _wxok then
 	end)
 	warn("[wx] "..tostring(_wxerr))
 end
+-- 加载标记（排查用）：绿色 = _main 跑完；文件末尾还会再打一个
+if _wxok then
+	pcall(function()
+		local pg=game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+		if not pg then return end
+		local old=pg:FindFirstChild("WXLoaded") if old then old:Destroy() end
+		local sg=Instance.new("ScreenGui") sg.Name="WXLoaded" sg.DisplayOrder=99998 sg.ResetOnSpawn=false sg.IgnoreGuiInset=true sg.Parent=pg
+		local l=Instance.new("TextLabel") l.Size=UDim2.fromOffset(200,26) l.Position=UDim2.new(0,10,0,10)
+		l.BackgroundColor3=Color3.fromRGB(0,60,0) l.BackgroundTransparency=0.2
+		l.TextColor3=Color3.fromRGB(180,255,180) l.Font=Enum.Font.Code l.TextSize=12 l.Text="wx MAIN OK"
+		l.Parent=sg
+		local l2=Instance.new("TextLabel") l2.Size=UDim2.fromOffset(200,26) l2.Position=UDim2.new(0,10,0,38)
+		l2.BackgroundTransparency=1 l2.TextColor3=Color3.fromRGB(180,255,180) l2.Font=Enum.Font.Code l2.TextSize=12 l2.Text="loading..."
+		l2.Parent=sg
+		task.delay(6,function() pcall(function() sg:Destroy() end) end)
+	end)
+end
 local pgB=_G.wxB
 	if pgB then
 		local P=game:GetService("Players")
@@ -5862,3 +5879,14 @@ end)()
 --====== 隐身驱动结束 ======
 -- [boot-clean] 新启动动画自带清理（出错/跳过/点访问都会 kill 并恢复面板），
 -- 不再 3 秒强拆 LLLBoot——否则会在标题画面等待点击时把动画拆掉、面板也恢复不了。
+
+-- 文件末尾标记（排查用）：把 loading... 改成 wx ALL OK
+pcall(function()
+	local pg=game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+	local sg=pg and pg:FindFirstChild("WXLoaded")
+	if sg then
+		for _,c in ipairs(sg:GetChildren()) do
+			if c:IsA("TextLabel") and c.Text=="loading..." then c.Text="wx ALL OK" end
+		end
+	end
+end)
