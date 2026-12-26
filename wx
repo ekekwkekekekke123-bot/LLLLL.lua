@@ -1003,11 +1003,11 @@ local function ipClear()
 	end
 	IPG={}
 end
-local function ipAdd(par,nm)
+local function ipAdd(par,nm,src)
 	if not (par and par:IsA("BasePart")) then return end
 	local bb=B("BillboardGui",{Size=UDim2.fromOffset(150,18),StudsOffsetWorldSpace=Vector3.new(0,1.1,0),AlwaysOnTop=true,Adornee=par,Parent=safeParent()})
 	local t=B("TextLabel",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text=nm,Font=Enum.Font.GothamMedium,TextSize=8,TextColor3=Color3.fromRGB(255,232,150),TextStrokeTransparency=0.35,TextTruncate=Enum.TextTruncate.AtEnd,Parent=bb})
-	IPG[#IPG+1]={bb=bb,txt=t,obj=par,nm=nm}
+	IPG[#IPG+1]={bb=bb,txt=t,obj=par,nm=nm,src=src}
 end
 local function ipRefresh()
 	ipClear()
@@ -1027,7 +1027,7 @@ local function ipRefresh()
 				if d:IsA("ProximityPrompt") then
 					if d.ObjectText~="" then nm=d.ObjectText elseif d.ActionText~="" then nm=d.ActionText end
 				end
-				ipAdd(par,nm)
+				ipAdd(par,nm,d)
 			end
 		end
 	end
@@ -1035,6 +1035,18 @@ end
 workspace.DescendantAdded:Connect(function(d)
 	if not S.ESPInt then return end
 	if d:IsA("ProximityPrompt") or d:IsA("ClickDetector") then task.delay(0.4,ipRefresh) end
+end)
+-- 互动对象被移除时立刻清掉它的标签（不留残影）
+workspace.DescendantRemoving:Connect(function(d)
+	if d:IsA("ProximityPrompt") or d:IsA("ClickDetector") then
+		for i=#IPG,1,-1 do
+			local o=IPG[i]
+			if o and o.src==d then
+				pcall(function() o.bb:Destroy() end)
+				table.remove(IPG,i)
+			end
+		end
+	end
 end)
 local ipAt=0
 RS.Heartbeat:Connect(function(dt)
@@ -1045,6 +1057,10 @@ RS.Heartbeat:Connect(function(dt)
 		local o=IPG[i]
 		if not o then table.remove(IPG,i)
 		elseif not (o.obj and o.obj.Parent) then
+			pcall(function() o.bb:Destroy() end)
+			table.remove(IPG,i)
+		elseif (o.src and not o.src.Parent) or (o.src and o.src:IsA("ProximityPrompt") and not o.src.Enabled) then
+			-- 提示被删掉/禁用了：标签跟着消失，避免"字和距离"留在屏幕上
 			pcall(function() o.bb:Destroy() end)
 			table.remove(IPG,i)
 		elseif S.ESPInt then
@@ -2773,14 +2789,59 @@ local function ccGet()
 	if not e then e=Instance.new("ColorCorrectionEffect") e.Name="wx_cc" pcall(function() e.Parent=LIGHT end) end
 	return e
 end
+--==== 天空颜色：先自动抓本游戏的 Sky 贴图，再只改天空（不再整屏染色）====
+local function findSky()
+	local s=LIGHT:FindFirstChildOfClass("Sky")
+	if s then return s end
+	local ok,kids=pcall(function() return LIGHT:GetChildren() end)
+	if ok and kids then for _,o in ipairs(kids) do if o:IsA("Sky") then return o end end end
+	return nil
+end
+function skyGrab()
+	local s=findSky()
+	if not s then
+		_G.WXSKYTEX="(本游戏没有 Sky 对象，天空由 Atmosphere/贴图控制)"
+		return _G.WXSKYTEX
+	end
+	local keys={"SkyboxUp","SkyboxDn","SkyboxLf","SkyboxRt","SkyboxFt","SkyboxBk"}
+	local parts={}
+	for _,k in ipairs(keys) do
+		local ok,v=pcall(function() return s[k] end)
+		parts[#parts+1]=k.."="..tostring(ok and v or "?")
+	end
+	_G.WXSKYTEX=table.concat(parts,"\n")
+	return _G.WXSKYTEX
+end
+local SKY_SAVE=nil
+local function atmoPick()
+	local a=LIGHT:FindFirstChildOfClass("Atmosphere")
+	if a then return a,false end
+	local n=Instance.new("Atmosphere")
+	n.Name="wx_atmo"
+	pcall(function() n.Parent=LIGHT end)
+	return n,true
+end
 function skyApply()
 	pcall(function()
-		local e=ccGet()
 		if S.SkyOn then
 			local c=SKYCLR[S.SkyColor or "黑色"] or SKYCLR["黑色"]
-			e.TintColor=c e.Brightness=0.02 e.Contrast=0.06 e.Saturation=0.05
+			local a,mine=atmoPick()
+			if not SKY_SAVE then
+				SKY_SAVE={top=LIGHT.ColorShift_Top,bot=LIGHT.ColorShift_Bottom,made=mine,ac=a.Color,ad=a.Density,ah=a.Haze}
+			end
+			LIGHT.ColorShift_Top=c
+			LIGHT.ColorShift_Bottom=c
+			a.Color=c
+			a.Density=math.max(tonumber(a.Density) or 0,0.35)
+			a.Haze=math.max(tonumber(a.Haze) or 0,1.5)
 		else
-			e.TintColor=Color3.fromRGB(255,255,255) e.Brightness=0 e.Contrast=0 e.Saturation=0
+			local sv=SKY_SAVE SKY_SAVE=nil
+			local a=LIGHT:FindFirstChildOfClass("Atmosphere")
+			if a and sv then
+				if sv.made then pcall(function() a:Destroy() end)
+				else pcall(function() a.Color=sv.ac a.Density=sv.ad a.Haze=sv.ah end) end
+			end
+			if sv then LIGHT.ColorShift_Top=sv.top LIGHT.ColorShift_Bottom=sv.bot end
 		end
 	end)
 end
@@ -2808,7 +2869,15 @@ function hiqApply()
 	end
 end
 hd(pgV,"画面") T(pgV,"普通夜视","NV",false) T(pgV,"超亮夜视","NVX",false) T(pgV,"去雾","NoFog",false) T(pgV,"防摄像机晃动","NoShake",false) T(pgV,"自由视角","FC",false) nb(pgV,"自由视角速度","FCSpd",S.FCSpd,"1-15",1,15)
-tg(pgV,"修改天空颜色（客户端）",false,function(v) S.SkyOn=v pcall(skyApply) end)
+tg(pgV,"修改天空颜色（客户端）",false,function(v)
+	S.SkyOn=v
+	pcall(skyApply)
+	if v then
+		local t=skyGrab()
+		pcall(function() print("[wx] 天空贴图:\n"..tostring(t)) end)
+		pcall(function() wxToast("已抓取本游戏天空贴图（见输出）") end)
+	end
+end)
 sg(pgV,"选择颜色",{"黑色","白色","黄色","青色","蓝色","绿色","紫色","粉色","红色"},S.SkyColor,function(v) S.SkyColor=v pcall(skyApply) end)
 tg(pgV,"增强画质",false,function(v) S.HiQ=v pcall(hiqApply) end)
 sg(pgV,"切换画面感",{"冷清","电影","写实","凄凉","鲜艳","原生"},S.Look,function(v) S.Look=v pcall(lookApply) end)
