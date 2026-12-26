@@ -1370,43 +1370,44 @@ pg.Color=ColorSequence.new(Color3.fromRGB(248,244,236),Color3.fromRGB(229,222,21
 pg.Rotation=90
 pg.Parent=pn
 --===== 四角斜切（八边形）面板背景 =====
+--===== 斜切角：纯 UI 阶梯背景（不依赖 EditableImage，Delta 可用）=====
 do
-	pcall(function()
-		local AS=game:GetService(AssetService)
-		local ContentT=Content
-		if not (AS and AS.CreateEditableImage and ContentT and ContentT.fromObject) then return end
-		local N=64
-		local CH=6
-		local img=AS:CreateEditableImage({Size=Vector2.new(N,N)})
-		if not img then return end
-		local buf=buffer.create(N*N*4)
-		for y=0,N-1 do
-			for x=0,N-1 do
-				local inside=true
-				if x<CH and y<CH then inside=(x+y)>=CH end
-				if x<CH and y>=N-CH then inside=(x+(N-1-y))>=CH end
-				if x>=N-CH and y<CH then inside=((N-1-x)+y)>=CH end
-				if x>=N-CH and y>=N-CH then inside=((N-1-x)+(N-1-y))>=CH end
-				local i=(y*N+x)*4
-				buffer.writeu8(buf,i,255)
-				buffer.writeu8(buf,i+1,255)
-				buffer.writeu8(buf,i+2,255)
-				buffer.writeu8(buf,i+3,inside and 255 or 0)
-			end
-		end
-		img:WritePixelsBuffer(Vector2.new(0,0),Vector2.new(N,N),buf)
-		local m=B(ImageLabel,{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ImageContent=ContentT.fromObject(img),ScaleType=Enum.ScaleType.Stretch,ZIndex=0,Parent=pn})
-		local g2=Instance.new(UIGradient) g2.Color=pg.Color g2.Rotation=90 g2.Parent=m
-		pn.BackgroundTransparency=1
-		pg.Enabled=false
-	end)
+	local CS=14
+	local W2,H2=PW,PH
+	local ca,cb=Color3.fromRGB(248,244,236),Color3.fromRGB(229,222,210)
+	local function gc2(t) return ca:Lerp(cb,math.clamp(t,0,1)) end
+	pn.BackgroundTransparency=1
+	pg.Enabled=false
+	local stk=pn:FindFirstChildOfClass("UIStroke")
+	if stk then stk.Enabled=false end
+	local function strip(yy,xx,ww)
+		B("Frame",{Position=UDim2.fromOffset(xx,yy),Size=UDim2.fromOffset(ww,1),BackgroundColor3=gc2((yy+0.5)/H2),BorderSizePixel=0,ZIndex=0,Parent=pn})
+	end
+	for i=0,CS-1 do
+		local ins=CS-i
+		strip(i,ins,W2-2*ins)
+		strip(H2-1-i,ins,W2-2*ins)
+	end
+	local mid=B("Frame",{Position=UDim2.fromOffset(0,CS),Size=UDim2.new(1,0,1,-2*CS),BackgroundColor3=gc2(0.5),BorderSizePixel=0,ZIndex=0,Parent=pn})
+	local mg=Instance.new("UIGradient")
+	mg.Color=ColorSequence.new(gc2(CS/H2),gc2(1-CS/H2))
+	mg.Rotation=90
+	mg.Parent=mid
+	local bc=Color3.fromRGB(120,110,98)
+	local function dline(mx,my,rot)
+		B("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(mx,my),Size=UDim2.fromOffset(math.ceil(CS*1.4142)+1,1),Rotation=rot,BackgroundColor3=bc,BackgroundTransparency=0.55,BorderSizePixel=0,ZIndex=1,Parent=pn})
+	end
+	dline(CS/2,CS/2,-45)
+	dline(W2-CS/2,CS/2,45)
+	dline(CS/2,H2-CS/2,45)
+	dline(W2-CS/2,H2-CS/2,-45)
 end
 if BGID~="" then
 	local bg=B("ImageLabel",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Image="rbxassetid://"..BGID,ScaleType=Enum.ScaleType.Crop,ZIndex=0,Parent=pn})
 	bg.ImageRectOffset=Vector2.new(0,0) bg.ImageRectSize=Vector2.new(1440,610)
 end
 function wxInitRain()
-	local mtx=B("Frame",{Name="WX_MATRIX",Size=UDim2.fromScale(1,1),BackgroundTransparency=1,BorderSizePixel=0,ClipsDescendants=true,ZIndex=0,Parent=pn}) R(mtx,12)
+	local mtx=B("Frame",{Name="WX_MATRIX",Position=UDim2.fromOffset(0,14),Size=UDim2.new(1,0,1,-28),BackgroundTransparency=1,BorderSizePixel=0,ClipsDescendants=true,ZIndex=0,Parent=pn})
 	local rnd=Random.new()
 	local pool={} for i=1,50 do pool[#pool+1]="1" end for i=1,50 do pool[#pool+1]="0" end
 	for i=#pool,2,-1 do local j=rnd:NextInteger(1,i) pool[i],pool[j]=pool[j],pool[i] end
