@@ -286,7 +286,9 @@ local function camTick()
 	if not (t and t.hrp and t.hrp.Parent) then return end
 	local tp=t.hrp.Position+Vector3.new(0,1.5,0)
 	pcall(function()
-		cam.CFrame=CFrame.lookAt(cam.CFrame.Position,tp)
+		local pos=cam.CFrame.Position
+		local want=CFrame.lookAt(pos,tp)
+		cam.CFrame=cam.CFrame:Lerp(want,0.35)
 	end)
 end
 local function camLock(t)
@@ -560,15 +562,14 @@ local function makeESP(pl,c)
 	local hrp=c:FindFirstChild("HumanoidRootPart")
 	local hum=c:FindFirstChildOfClass("Humanoid")
 	if not hrp or not hum then return nil end
-	local bb=mk("BillboardGui",{Name="ZQZC_ESP",Size=UDim2.fromOffset(130,40),AlwaysOnTop=true,MaxDistance=900,Adornee=hrp,Parent=gui})
+	local bb=mk("BillboardGui",{Name="ZQZC_ESP",Size=UDim2.fromOffset(130,46),AlwaysOnTop=true,MaxDistance=900,Adornee=hrp,Parent=gui})
 	bb.StudsOffsetWorldSpace=Vector3.new(0,3.4,0)
-	local nm=mk("TextLabel",{Size=UDim2.new(1,0,0,14),BackgroundTransparency=1,Text=pl.Name,Font=Enum.Font.GothamSemibold,TextSize=11,TextColor3=C.txt,TextStrokeColor3=Color3.new(0,0,0),TextStrokeTransparency=0.35,TextYAlignment=Enum.TextYAlignment.Center,Parent=bb})
-	local hpbg=mk("Frame",{Size=UDim2.new(1,-16,0,5),Position=UDim2.fromOffset(8,15),BackgroundColor3=Color3.fromRGB(30,30,36),BackgroundTransparency=0.2,BorderSizePixel=0,Parent=bb})
+	mk("TextLabel",{Size=UDim2.new(1,0,0,14),BackgroundTransparency=1,Text=pl.Name,Font=Enum.Font.GothamSemibold,TextSize=11,TextColor3=C.txt,TextStrokeColor3=Color3.new(0,0,0),TextStrokeTransparency=0.35,TextYAlignment=Enum.TextYAlignment.Center,Parent=bb})
+	local hpbg=mk("Frame",{Size=UDim2.fromOffset(7,28),Position=UDim2.fromOffset(4,16),BackgroundColor3=Color3.fromRGB(30,30,36),BackgroundTransparency=0.2,BorderSizePixel=0,Parent=bb})
 	corner(hpbg,2)
-	local hpf=mk("Frame",{Size=UDim2.new(1,0,1,0),BackgroundColor3=C.green,BorderSizePixel=0,Parent=hpbg})
+	local hpf=mk("Frame",{Size=UDim2.new(1,0,1,0),AnchorPoint=Vector2.new(0,1),Position=UDim2.new(0,0,1,0),BackgroundColor3=C.green,BorderSizePixel=0,Parent=hpbg})
 	corner(hpf,2)
-	local ds=mk("TextLabel",{Size=UDim2.new(1,0,0,12),Position=UDim2.fromOffset(0,22),BackgroundTransparency=1,Text="",Font=Enum.Font.Code,TextSize=10,TextColor3=C.dim,TextStrokeColor3=Color3.new(0,0,0),TextStrokeTransparency=0.4,Parent=bb})
-	return {pl=pl,char=c,bb=bb,hpbg=hpbg,hpf=hpf,ds=ds}
+	return {pl=pl,char=c,bb=bb,hpbg=hpbg,hpf=hpf}
 end
 local function espClean()
 	for i=#espList,1,-1 do
@@ -600,22 +601,13 @@ local function espSync()
 			end
 		end
 	end
-	local ch,root=me()
-	local mp=root and root.Position
 	for _,e in ipairs(espList) do
 		local hum=e.char:FindFirstChildOfClass("Humanoid")
-		local hrp=e.char:FindFirstChild("HumanoidRootPart")
-		if hum and hrp then
+		if hum then
 			local f=math.clamp(hum.Health/math.max(hum.MaxHealth,1),0,1)
-			e.hpf.Size=UDim2.new(f,0,1,0)
+			e.hpf.Size=UDim2.new(1,0,f,0)
 			e.hpf.BackgroundColor3=(f>0.6 and C.green) or (f>0.3 and C.accent) or C.red
 			e.hpbg.Visible=S.espHp
-			if S.espDist and mp then
-				e.ds.Visible=true
-				e.ds.Text=string.format("%d 格",math.floor((hrp.Position-mp).Magnitude+0.5))
-			else
-				e.ds.Visible=false
-			end
 		end
 	end
 end
@@ -632,8 +624,8 @@ local function hlSync()
 			hlInst.FillTransparency=0.8
 			hlInst.OutlineColor=C.accent
 			hlInst.OutlineSize=2
-			hlInst.Adornee=t.char
-			hlInst.Parent=gui
+			hlInst.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+			hlInst.Parent=t.char
 			hlChar=t.char
 		end
 	else
@@ -897,7 +889,7 @@ do
 	local y=2
 	y=rowToggle(pg,y,"玩家透视","espOn")
 	y=rowToggle(pg,y,"显示血条","espHp")
-	y=rowToggle(pg,y,"显示距离","espDist")
+
 	y=rowToggle(pg,y,"高亮目标","hlTarget")
 	rowNote(pg,y,"")
 end
@@ -1088,7 +1080,21 @@ task.spawn(function()
 				if S.autoSkill then want=math.max(want,20) end
 				if S.autoM1 then want=math.max(want,12) end
 				if S.hlTarget then want=math.max(want,600) end
-				if want>0 then tgt=pickTarget(want,S.farmPrio) else tgt=nil end
+				if want>0 then
+					local nr=pickTarget(want,S.farmPrio)
+					if nr then
+						if tgt and tgt.pl~=nr.pl and tgt.hrp and tgt.hrp.Parent and tgt.hum and tgt.hum.Health>0 and tgt.dist<=want and S.farmPrio=="最近" and nr.dist>tgt.dist*0.75 then
+							local _,myr=me()
+							if myr then tgt.dist=(tgt.hrp.Position-myr.Position).Magnitude end
+						else
+							tgt=nr
+						end
+					else
+						tgt=nil
+					end
+				else
+					tgt=nil
+				end
 				if S.aimOn and tgt and tgt.hrp and tgt.hrp.Parent and tgt.dist<=S.aimRange then
 					pcall(camLock,tgt)
 				else
@@ -1144,7 +1150,7 @@ end)
 
 task.spawn(function()
 	while gui.Parent do
-		task.wait(0.25)
+		task.wait(0.05)
 		pcall(espSync)
 		pcall(hlSync)
 	end
