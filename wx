@@ -1330,7 +1330,7 @@ do
 end
 local gui=B("ScreenGui",{Name="wx_Menu_"..tostring(math.random(100000,999999)),ResetOnSpawn=false,IgnoreGuiInset=true,DisplayOrder=999,Parent=safeParent()})
 local vp0=(workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(800,360)
-local PW=340 local PH=250
+local PW=430 local PH=330
 local BGID=""
 local icon=B("TextButton",{Size=UDim2.fromOffset(32,32),Position=UDim2.new(1,-48,0,60),BackgroundColor3=Color3.fromRGB(250,250,250),Text="",Font=Enum.Font.GothamBlack,TextSize=13,TextColor3=Color3.fromRGB(0,0,0),AutoButtonColor=false,ZIndex=200,Parent=gui}) R(icon,0) SK(icon,Color3.fromRGB(255,255,255),0.05)
 function wxInitGlass()
@@ -2903,10 +2903,12 @@ local REFL={}
 local MATBACK={}
 local mirrorGen=0
 local mirrorConn=nil
+local COLBAK={}
+local lastWarm=-1
 local function mirrorApply()
 	pcall(function()
 		if S.Mirror then
-			local rv=math.clamp(tonumber(S.MirrorVal) or 0.35,0,1)
+			local rv=S.MirrorGloss and 0 or math.clamp(tonumber(S.MirrorVal) or 0.35,0,1)
 			-- 环境反射拉满一点，让“玻璃质感”更明显
 			if not REFL.env then
 				REFL.env={spec=LIGHT.EnvironmentSpecularScale}
@@ -2942,11 +2944,23 @@ local function mirrorApply()
 				while S.Mirror and mirrorGen==gen do
 					task.wait(0.5)
 					pcall(function() LIGHT.EnvironmentSpecularScale=1 end)
-					local nv=math.clamp(tonumber(S.MirrorVal) or 0.35,0,1)
+					local nv=S.MirrorGloss and 0 or math.clamp(tonumber(S.MirrorVal) or 0.35,0,1)
 					if nv~=rv then
 						rv=nv
 						for q in pairs(REFL) do
 							if typeof(q)=="Instance" and q.Parent then pcall(function() q.Reflectance=nv end) end
+						end
+					end
+					local wk=0
+					if S.MirrorWarmOn then wk=math.clamp(tonumber(S.MirrorWarmVal) or 0.5,0,1) end
+					if wk~=lastWarm then
+						lastWarm=wk
+						for q in pairs(REFL) do
+							if typeof(q)=="Instance" and q.Parent then
+								local base=COLBAK[q]
+								if base==nil then base=q.Color COLBAK[q]=base end
+								pcall(function() q.Color=Color3.new(base.R,base.G*(1-0.10*wk),base.B*(1-0.35*wk)) end)
+							end
 						end
 					end
 				end
@@ -2991,6 +3005,11 @@ local function mirrorApply()
 				if typeof(p)=="Instance" and p.Parent then pcall(function() p.Material=m end) end
 				MATBACK[p]=nil
 			end
+			for q,c0 in pairs(COLBAK) do
+				if typeof(q)=="Instance" and q.Parent then pcall(function() q.Color=c0 end) end
+				COLBAK[q]=nil
+			end
+			lastWarm=-1
 			if REFL.env then
 				local e=REFL.env REFL.env=nil
 				pcall(function() LIGHT.EnvironmentSpecularScale=e.spec end)
@@ -3084,6 +3103,12 @@ tg(pgV,"水面反射",false,function(v) S.WatRef=v pcall(waterApply) end)
 tg(pgV,"倒影",false,function(v) S.Mirror=v pcall(mirrorApply) end)
 	nb(pgV,"倒影强度","MirrorVal",S.MirrorVal or 0.35,"0-1",0,1)
 	wxDesc(pgV,"0=不反光 1=最强；越强越容易偏青")
+	tg(pgV,"倒影去青（只留高光）",false,function(v) S.MirrorGloss=v end)
+	wxDesc(pgV,"开启后不用天空反射，只保留材质高光，不发青（玻璃感弱一些）")
+	tg(pgV,"倒影暖色补偿",false,function(v) S.MirrorWarmOn=v end)
+	wxDesc(pgV,"把倒影颜色往暖色偏，抵消青蓝")
+	nb(pgV,"暖色强度","MirrorWarmVal",S.MirrorWarmVal or 0.5,"0-1",0,1)
+	wxDesc(pgV,"0=不补偿，1=最大")
 sg(pgV,"切换天气",{"晴天","下雨","暴雨","下雪","雾蒙蒙"},S.Weather or "晴天",function(v) S.Weather=v pcall(weatherApply) end)
 sg(pgV,"切换时间",{"日出","白天","中午","午后","夜晚"},S.DayTime or "白天",function(v) S.DayTime=v pcall(timeApply) end)
 sg(pgV,"切换画面感",{"冷清","电影","写实","凄凉","鲜艳","原生"},S.Look,function(v) S.Look=v pcall(lookApply) end)
