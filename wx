@@ -3143,7 +3143,7 @@ bt(pgW,"原位自杀",function()
 			end
 		end)
 	end)
-	task.delay(6,function() if conn then conn:Disconnect() conn=nil end end)
+	task.delay(10,function() if conn then conn:Disconnect() conn=nil end end)
 	hum2.Health=0
 	wxToast("已记录坐标，复活后立刻回位")
 end)
@@ -4622,6 +4622,72 @@ end)()
 		return false
 	end
 
+	--===== 开火路径自动识别：手动开一枪 → 记住走的是哪条路 → 扳机直接调用 =====
+	local AIFIRE={win=false,remote=nil,method="FireServer",args={},key=nil,cands={},status="未学习"}
+	S.AIFire=AIFIRE
+	do
+		local hookOK=false
+		pcall(function()
+			if not hookmetamethod or not getnamecallmethod then return end
+			local old
+			old=hookmetamethod(game,"__namecall",newcclosure(function(self,...)
+				local va={...}
+				if AIFIRE.win and typeof(self)=="Instance" then
+					local m=getnamecallmethod()
+					if m=="FireServer" or m=="InvokeServer" then
+						pcall(function()
+							local a=va
+							local full=self:GetFullName()
+							if AIFIRE.lk and os.clock()-AIFIRE.lt<0.25 then AIFIRE.key=AIFIRE.lk end
+							for _,c in ipairs(AIFIRE.cands) do
+								if c.r==self and c.m==m then c.n=c.n+1 c.a=a return end
+							end
+							AIFIRE.cands[#AIFIRE.cands+1]={r=self,m=m,a=a,n=1,full=full}
+						end)
+					end
+				end
+				return old(self,...)
+			end))
+			hookOK=old~=nil
+		end)
+		AIFIRE.hookOK=hookOK
+		local MOVEK={W=true,A=true,S=true,D=true}
+		AIFIRE.start=function()
+			AIFIRE.cands={} AIFIRE.remote=nil AIFIRE.key=nil AIFIRE.lk=nil
+			AIFIRE.win=true
+			AIFIRE.status=AIFIRE.hookOK and "学习中…请手动开一枪（10秒）" or "执行器不支持抓取，只能学按键（10秒）"
+			local c1=UIS2.InputBegan:Connect(function(ip)
+				if not AIFIRE.win then return end
+				if ip.UserInputType==Enum.UserInputType.Keyboard then
+					local kn=ip.KeyCode.Name
+					if not MOVEK[kn] then AIFIRE.lk=kn AIFIRE.lt=os.clock() end
+				end
+			end)
+			task.delay(6,function()
+				AIFIRE.win=false
+				pcall(function() c1:Disconnect() end)
+				if AIFIRE.key==nil and AIFIRE.lk then AIFIRE.key=AIFIRE.lk end
+				local best,bs=nil,-1
+				for _,c in ipairs(AIFIRE.cands) do
+					local nm=string.lower(c.full)
+					local sc=c.n
+					for _,kw in ipairs({"fire","shoot","attack","swing","slash","gun","weapon","bullet","hit","click","trigger","cast","use","act"}) do
+						if string.find(nm,kw,1,true) then sc=sc+50 end
+					end
+					if c.m=="FireServer" then sc=sc+2 end
+					if sc>bs then bs=sc best=c end
+				end
+				if best then
+					AIFIRE.remote=best.r AIFIRE.method=best.m AIFIRE.args=best.a
+					AIFIRE.status="已学："..best.full.." · "..best.m.." · "..#best.a.."参数"..(AIFIRE.key and (" · 键 "..AIFIRE.key) or "")
+				elseif AIFIRE.key then
+					AIFIRE.status="已学：按键 "..AIFIRE.key.."（没抓到远程调用）"
+				else
+					AIFIRE.status="没抓到开火调用，请手动点一下开火/按开火键重试"
+				end
+			end)
+		end
+	end
 	local nextTrig=0
 	task.spawn(function()
 		while true do
@@ -4630,6 +4696,7 @@ end)()
 				local bsz=math.clamp(tonumber(S.TrigBtnSize) or 65,30,200)
 				if btn.Visible~=S.TrigBtn then btn.Visible=S.TrigBtn end
 				if btn.AbsoluteSize.X<bsz-1 or btn.AbsoluteSize.X>bsz+1 then btn.Size=UDim2.fromOffset(bsz,bsz) end
+				if AIFIRE.lbl and AIFIRE.lbl.Text~=AIFIRE.status then AIFIRE.lbl.Text=AIFIRE.status end
 				if not S.TrigOn then
 					if dot.Visible then dot.Visible=false end
 					return
@@ -4683,6 +4750,26 @@ end)()
 						local ch=LP.Character
 						local tk=ch and ch:FindFirstChildOfClass("Tool")
 						if tk then pcall(function() tk:Activate() end) end
+					end
+					if md=="智能" then
+						if AIFIRE.remote then
+							pcall(function()
+								if AIFIRE.method=="InvokeServer" then AIFIRE.remote:InvokeServer(table.unpack(AIFIRE.args))
+								else AIFIRE.remote:FireServer(table.unpack(AIFIRE.args)) end
+							end)
+						elseif AIFIRE.key then
+							local kc=Enum.KeyCode[AIFIRE.key]
+							if kc then
+								pcall(function() VIM:SendKeyEvent(true,kc,false,game) end)
+								task.delay(0.05,function()
+									pcall(function() VIM:SendKeyEvent(false,kc,false,game) end)
+								end)
+							end
+						else
+							local ch3=LP.Character
+							local tk3=ch3 and ch3:FindFirstChildOfClass("Tool")
+							if tk3 then pcall(function() tk3:Activate() end) end
+						end
 					end
 				else
 					dot.Visible=false
@@ -4742,8 +4829,11 @@ end)()
 	hd(pgM,"自动扳机（Triggerbot）")
 	tg(pgM,"启用自动扳机",false,function(v) S.TrigOn=v end)
 		wxDesc(pgM,"准星附近 FOV 内有人时自动点左键")
-	sg(pgM,"开火方式",{"鼠标","键盘","工具","全部"},S.TrigMode or "鼠标",function(v) S.TrigMode=v end)
-		wxDesc(pgM,"鼠标=点屏幕坐标；键盘=按下面那个键；工具=调手上工具 Activate；全部=三种一起发")
+	sg(pgM,"开火方式",{"鼠标","键盘","工具","智能","全部"},S.TrigMode or "鼠标",function(v) S.TrigMode=v end)
+		wxDesc(pgM,"鼠标=点屏幕坐标；键盘=按下面那个键；工具=调手上工具 Activate；智能=用学到的那条路；全部=三种一起发")
+	bt(pgM,"自动识别开火路径（点我后手动开一枪）",function() AIFIRE.start() end)
+		wxDesc(pgM,"10 秒内手动开一枪/按一次开火键，脚本记住走的是远程还是按键还是工具")
+	AIFIRE.lbl=B("TextLabel",{Size=UDim2.new(1,0,0,14),BackgroundTransparency=1,Text="未学习",Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=nxt(),ZIndex=16,Parent=pgM})
 	trow(pgM,"开火按键（键盘模式）","TrigKey","F")
 		wxDesc(pgM,"填一个键名：F / E / R / Space 这种")
 	nb(pgM,"点击频率 CPS","TrigCps",S.TrigCps or 10,"1-20",1,20)
