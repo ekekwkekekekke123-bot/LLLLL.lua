@@ -19,7 +19,7 @@ do
 		local o=Instance.new(cls)
 		if o:IsA("GuiObject") then o.BorderSizePixel=0 end
 		for k,v in pairs(p) do o[k]=v end
-		o.Parent=par
+		if par then o.Parent=par end
 		return o
 	end
 	local function rnd(o,r) return mk("UICorner",{CornerRadius=UDim.new(0,r)},o) end
