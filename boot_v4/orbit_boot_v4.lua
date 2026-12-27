@@ -1,6 +1,7 @@
--- 无限递进太空站 v4（圆点 + 菱形舱体 + 0/1 星尘）
-local MAX=1000   -- 粒子上限：卡就改800
+-- 无限递进太空站 v6（跃迁开场 + 扫描成形）
+local MAX=1000
 local SPEED=0.9
+local TYPE_SPEED=650   -- 代码打字速度（字/秒）
 local RS=game:GetService("RunService")
 local TS=game:GetService("TweenService")
 local pg=game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
@@ -15,6 +16,7 @@ local function new(cls,p,par)
  for k,v in pairs(p) do o[k]=v end
  o.Parent=par return o
 end
+local function round(f) new("UICorner",{CornerRadius=UDim.new(1,0)},f) end
 
 local gui=new("ScreenGui",{Name="OrbitBoot",IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=999,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},pg)
 local conn
@@ -35,12 +37,9 @@ local function dot(p)
   if count%2==0 then p.ph=rnd:NextNumber(0,6.28) end
  else
   p.f=new("Frame",{AnchorPoint=A,Visible=false},bg)
-  if p.shape=="diamond" then p.f.Rotation=45
-  else new("UICorner",{CornerRadius=UDim.new(1,0)},p.f) end
+  if p.shape=="diamond" then p.f.Rotation=45 else round(p.f) end
   if count%2==0 then p.g=new("UIStroke",{LineJoinMode=Enum.LineJoinMode.Miter},p.f) p.ph=rnd:NextNumber(0,6.28) end
  end
- p.sx,p.sy,p.sz=rnd:NextNumber(-7,7),rnd:NextNumber(-5,5),rnd:NextNumber(-4,4)
- p.d=rnd:NextNumber(0,1.2)
  return p
 end
 
@@ -66,24 +65,94 @@ local function addDust(t)
 end
 for i=1,50 do addDust(0) end
 
--- 左侧飞速代码
-local code=new("TextLabel",{Position=UDim2.fromScale(.03,.2),Size=UDim2.fromScale(.32,.6),BackgroundTransparency=1,Text="",
- Font=Enum.Font.Code,TextSize=12,TextColor3=Color3.fromRGB(111,168,255),TextTransparency=.25,
- TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top},ui)
-local T={"local vec_%X = matrix:invert(0x%X)","for i = 0x%X, 0x%X do sync(i) end","if core.hash ~= 0x%X%X then patch() end",
- "kernel.inject(\"node_%X\", 0x%X)","orbit[%d].phase += delta * %d","await uplink:handshake(%d, 0x%X)",
- "mov eax, 0x%X ; xor ebx, 0x%X","stream >> decrypt(key_%X) >> buf[%d]"}
-local lines,cur,shownN={}, "", 0
-local function nextLine() return string.format(T[rnd:NextInteger(1,#T)],rnd:NextInteger(16,4095),rnd:NextInteger(16,4095)) end
-cur=nextLine()
-local function typeCode(dt)
- shownN+=dt*220
- if shownN>=#cur then
-  lines[#lines+1]=cur
-  if #lines>14 then table.remove(lines,1) end
-  cur,shownN=nextLine(),0
+-- 开场元素：跃迁星线、奇点、冲击波、闪光、扫描束
+local warp={}
+for i=1,110 do
+ local a=rnd:NextNumber(0,2*pi)
+ local f=new("Frame",{AnchorPoint=A,Rotation=math.deg(a),Visible=false,
+  BackgroundColor3=i%3==0 and WHITE or LIGHTC},bg)
+ warp[i]={f=f,c=cos(a),s=sin(a),ph=rnd:NextNumber(),sp=rnd:NextNumber(.8,1.6)}
+end
+local core=new("Frame",{AnchorPoint=A,BackgroundColor3=WHITE,ZIndex=2},bg)
+round(core)
+local coreGlow=new("UIStroke",{Color=LIGHTC,Transparency=.7},core)
+local wave=new("Frame",{AnchorPoint=A,BackgroundTransparency=1,Visible=false,ZIndex=2},bg)
+round(wave)
+local waveLine=new("UIStroke",{Color=WHITE,Thickness=3},wave)
+local flash=new("Frame",{Size=UDim2.fromScale(1,1),BackgroundColor3=WHITE,BackgroundTransparency=1,ZIndex=3},bg)
+local beam=new("Frame",{AnchorPoint=A,BackgroundColor3=WHITE,Visible=false,ZIndex=2},bg)
+new("UIStroke",{Color=LIGHTC,Thickness=6,Transparency=.75},beam)
+
+-- 左侧代码：绿白混合的启动程序
+local SRC=[[
+-- ORBITAL STATION // boot sequence v6.2
+local Station = require("core.station")
+local Reactor = require("core.reactor")
+local station = Station.new({ name = "LLL-01", rings = 11 })
+-- phase 1: power on
+local reactor = Reactor.start({ output = 0.85, cooling = "helium" })
+assert(reactor:isStable(), "reactor unstable, abort boot")
+station:attachPower(reactor)
+-- phase 2: build the hull
+for i = 1, station.rings do
+    local ring = station:createRing(i, { radius = 1.25, spin = 0.4 })
+    ring:sealAirlock()
+    ring:connect(station.spine)
+end
+-- phase 3: life support
+local air = station:getModule("life_support")
+while air.pressure < 101.3 do
+    air:pump(4.2)
+    task.wait(0.03)
+end
+-- phase 4: navigation
+local orbit = station.nav:computeOrbit(408000, 51.6)
+if orbit.drift > 0.002 then
+    station.thrusters:correct(orbit.drift)
+end
+-- phase 5: uplink
+local link = station.comms:handshake("earth.relay", { secure = true })
+link:onReceive(function(packet)
+    station.log:write(packet.time, packet.body)
+end)
+print("all systems nominal, welcome aboard")
+]]
+local KW={["local"]=1,["for"]=1,["do"]=1,["end"]=1,["if"]=1,["then"]=1,["while"]=1,["function"]=1,["true"]=1,["require"]=1}
+local function paint(s)
+ local e=s:gsub("&","&amp;"):gsub("<","&lt;"):gsub(">","&gt;")
+ if s:match("^%s*%-%-") then return '<font color="#3DFF8A">'..e..'</font>' end
+ return (e:gsub("([%a_][%w_]*)(%(?)",function(w,br)
+  if KW[w] or br=="(" then return '<font color="#3DFF8A">'..w..'</font>'..br end
+ end))
+end
+local src={}
+for line in SRC:gmatch("[^\n]+") do src[#src+1]={raw=line,rich=paint(line)} end
+
+local NL=26
+local rows,hist={},{}
+for i=1,NL do
+ rows[i]=new("TextLabel",{Position=UDim2.fromScale(.03,.17+(i-1)*.0305),Size=UDim2.fromScale(.4,.0305),BackgroundTransparency=1,
+  RichText=true,Text="",Font=Enum.Font.Code,TextSize=11,TextColor3=WHITE,TextTransparency=.1,TextXAlignment=Enum.TextXAlignment.Left},ui)
+end
+local li,chars=1,0
+local function refresh()
+ hist[#hist+1]=src[li]
+ if #hist>NL then table.remove(hist,1) end
+ for i=1,NL do
+  rows[i].Text=hist[i] and hist[i].rich or ""
+  rows[i].MaxVisibleGraphemes=(i==#hist) and 0 or -1
  end
- code.Text=table.concat(lines,"\n").."\n"..string.sub(cur,1,floor(shownN)).."_"
+end
+refresh()
+local function typeCode(dt)
+ chars+=dt*TYPE_SPEED
+ while chars>=#src[li].raw do
+  chars-=#src[li].raw
+  rows[#hist].MaxVisibleGraphemes=-1
+  li=li%#src+1
+  refresh()
+ end
+ rows[#hist].MaxVisibleGraphemes=floor(chars)
 end
 
 local function label(p) p.BackgroundTransparency=1 p.TextColor3=WHITE p.TextTransparency=1 return new("TextLabel",p,ui) end
@@ -93,16 +162,16 @@ local sub=label({AnchorPoint=A,Position=UDim2.fromScale(.5,.805),Size=UDim2.from
 -- 直角液态玻璃按钮
 local function glass(par,text,anchor,pos,size,textSize)
  local h=new("CanvasGroup",{AnchorPoint=anchor,Position=pos,Size=size,BackgroundTransparency=1,ZIndex=10},par)
- local function layer(z,alpha)
-  return new("Frame",{AnchorPoint=A,Position=UDim2.fromScale(.5,.5),Size=UDim2.new(1,-4,1,-4),BackgroundColor3=WHITE,BackgroundTransparency=alpha,ZIndex=z},h)
+ local function layer(z)
+  return new("Frame",{AnchorPoint=A,Position=UDim2.fromScale(.5,.5),Size=UDim2.new(1,-4,1,-4),BackgroundColor3=WHITE,ZIndex=z},h)
  end
- local base=layer(1,0)
+ local base=layer(1)
  new("UIGradient",{Rotation=90,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,.68),
   NumberSequenceKeypoint.new(.45,.9),NumberSequenceKeypoint.new(1,.78)})},base)
  local edge=new("UIStroke",{Color=WHITE,Thickness=1.5},base)
  new("UIGradient",{Rotation=55,Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,0),
   NumberSequenceKeypoint.new(.5,.8),NumberSequenceKeypoint.new(1,.15)})},edge)
- local sheen=layer(2,0)
+ local sheen=layer(2)
  local g=new("UIGradient",{Rotation=20,Offset=Vector2.new(-1,0),Transparency=NumberSequence.new({NumberSequenceKeypoint.new(0,1),
   NumberSequenceKeypoint.new(.4,1),NumberSequenceKeypoint.new(.5,.7),NumberSequenceKeypoint.new(.6,1),NumberSequenceKeypoint.new(1,1)})},sheen)
  TS:Create(g,TweenInfo.new(2.2,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1),{Offset=Vector2.new(1,0)}):Play()
@@ -117,12 +186,47 @@ local t0,closeT,shown=os.clock(),nil,false
 btn.Activated:Connect(function() if shown and not closeT then closeT=os.clock() end end)
 
 local nextDust=0
-local W,H,S,t,fo,cyw,syw,ct,st,cam
-local function draw(p,x,y,z,alpha,big,scattered)
- if scattered then
-  local e=1-(1-clamp((t-p.d)/1.6,0,1))^3
-  x,y,z=p.sx+(x-p.sx)*e,p.sy+(y-p.sy)*e,p.sz+(z-p.sz)*e
+local W,H,S,t,fo,cyw,syw,ct,st,cam,scanX
+
+local function intro()
+ local cx,cy=W*.5,H*.43
+ if warp then
+  local power=clamp((t-.3)/1.5,0,1)
+  for _,w in ipairs(warp) do
+   local u=(w.ph+t*w.sp*(.5+power))%1
+   local r=u*u*W*.7
+   local len=4+u*u*W*.16*power
+   w.f.Visible=t>.3 and t<2.2
+   w.f.Position=UDim2.fromOffset(cx+w.c*r,cy+w.s*r)
+   w.f.Size=UDim2.fromOffset(len,1+u*2)
+   w.f.BackgroundTransparency=1-u*power
+  end
+  if t>2.2 then
+   for _,w in ipairs(warp) do w.f:Destroy() end
+   warp=nil
+  end
  end
+ local c=t<2 and 4+26*clamp(t/2,0,1)+3*sin(t*30) or 0
+ core.Visible=c>0
+ core.Position=UDim2.fromOffset(cx,cy)
+ core.Size=UDim2.fromOffset(c,c)
+ coreGlow.Thickness=c*.6
+ flash.BackgroundTransparency=(t>=2 and t<2.6) and .1+.9*(t-2)/.6 or 1
+ local u=(t-2)/1
+ wave.Visible=u>0 and u<1
+ if wave.Visible then
+  local d=W*1.3*(1-(1-u)^3)
+  wave.Position=UDim2.fromOffset(cx,cy)
+  wave.Size=UDim2.fromOffset(d,d)
+  waveLine.Transparency=u
+ end
+ scanX=W*1.1*clamp((t-2.1)/1.9,0,1)
+ beam.Visible=t>2.1 and t<4.1
+ beam.Position=UDim2.fromOffset(scanX,cy)
+ beam.Size=UDim2.fromOffset(2,H*.85)
+end
+
+local function draw(p,x,y,z,alpha,big)
  local x1,z1=x*cyw+z*syw,-x*syw+z*cyw
  local y2,z2=y*ct-z1*st,y*st+z1*ct
  local d=cam+z2
@@ -130,11 +234,12 @@ local function draw(p,x,y,z,alpha,big,scattered)
  if d<1.5 or alpha<=0 then fr.Visible=false return end
  local s=7/d
  local px,py=W*.5+x1*s*S,H*.43-y2*s*S
- if px<-10 or px>W+10 or py<-10 or py>H+10 then fr.Visible=false return end
+ if px<-10 or px>W+10 or py<-10 or py>H+10 or (t<4.2 and px>scanX) then fr.Visible=false return end
  local f=clamp((cam+4-d)/8,0,1)
  local sz=2+3.5*f+(big or 0)
  local col=big and WHITE or DARKC:Lerp(LIGHTC,f)
  local a=(0.4+0.6*f)*alpha*(1-fo)
+ if t<4.2 and scanX-px<W*.07 then col=WHITE a=1-fo sz+=3 end
  fr.Visible=true
  fr.Position=UDim2.fromOffset(px,py)
  if p.shape=="text" then
@@ -167,8 +272,9 @@ local function step(dt)
  local tilt=.3+.15*sin(t*.23)
  cam=9+1.5*sin(t*.31)
  cyw,syw,ct,st=cos(yaw),sin(yaw),cos(tilt),sin(tilt)
- local travel=max(t-2,0)*SPEED
+ local travel=max(t-4,0)*SPEED
  local function edge(x) return clamp((SPAN/2-abs(x))/1.5,0,1) end
+ intro()
 
  for _,s in ipairs(segs) do
   if s.k*L-travel<-SPAN/2 then s.k+=NSEG end
@@ -180,18 +286,18 @@ local function step(dt)
    local x=k*L-travel+p.off
    local r=p.ring and R or hr
    local a=p.a+(p.ring and spin or 0)
-   draw(p,x,r*cos(a),r*sin(a),edge(x),nil,true)
+   draw(p,x,r*cos(a),r*sin(a),edge(x))
   end
  end
  for _,p in ipairs(axis) do
   local x=(p.x-travel)%SPAN-SPAN/2
-  draw(p,x,0,0,edge(x),1,true)
+  draw(p,x,0,0,edge(x),1)
  end
  for _,p in ipairs(comets) do
   local o=p.o
   local th=o[4]*t-p.n*.15*(o[4]>0 and 1 or -1)
   local zz=o[2]*sin(th)
-  draw(p,o[1]*cos(th),zz*sin(o[3]),zz*cos(o[3]),1-p.n/20,p.n==0 and 3 or nil,true)
+  draw(p,o[1]*cos(th),zz*sin(o[3]),zz*cos(o[3]),1-p.n/20,p.n==0 and 3 or nil)
  end
  if t>nextDust and count<MAX then
   nextDust=t+.2
