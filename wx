@@ -1149,12 +1149,12 @@ local function nvSet()
 		if not ccw then ccw=Instance.new("ColorCorrectionEffect") ccw.Name="wx_nvcc" ccw.Parent=LGT end
 		ccw.Enabled=true
 		if S.NVX then
-			LGT.Brightness=28
+			LGT.Brightness=18
 			LGT.Ambient=Color3.fromRGB(235,235,235)
 			LGT.OutdoorAmbient=Color3.fromRGB(235,235,235)
 			ccw.Brightness=0.5 ccw.Contrast=0.2 ccw.Saturation=0.15
 		else
-			LGT.Brightness=8
+			LGT.Brightness=12
 			LGT.Ambient=Color3.fromRGB(215,215,215)
 			LGT.OutdoorAmbient=Color3.fromRGB(215,215,215)
 			ccw.Brightness=0.25 ccw.Contrast=0.12 ccw.Saturation=0.05
@@ -4770,9 +4770,11 @@ end
 					local night=false
 					local ok2,ct=pcall(function() return L2.ClockTime end)
 					if ok2 and ct then night=(ct<6 or ct>18) end
-					L2.Brightness=math.max(L2.Brightness,(BASE.br or 1)+0.9)
-					L2.Ambient=(BASE.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(150,180,240),0.5)
-					L2.OutdoorAmbient=(BASE.oa or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(130,160,225),0.35)
+					if night then
+						L2.Brightness=math.max(L2.Brightness,(BASE.br or 1)+0.9)
+						L2.Ambient=(BASE.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(150,180,240),0.5)
+						L2.OutdoorAmbient=(BASE.oa or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(130,160,225),0.35)
+					end
 				end
 				if S.InLight and root and ch then
 					local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude rp.FilterDescendantsInstances={ch}
