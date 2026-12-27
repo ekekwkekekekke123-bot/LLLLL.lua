@@ -259,8 +259,8 @@ do
 		return resetStage
 	end
 	local stationReset=nil
-mk("Frame",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ClipsDescendants=true,ZIndex=1,Parent=root})
-	buildStation(bgHolder)
+	local bgHolder=mk("Frame",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ClipsDescendants=true,ZIndex=1,Parent=root})
+	stationReset=buildStation(bgHolder)
 
 
 	-- 四角 HUD 括号
