@@ -6,7 +6,7 @@ do
 	local UIS=game:GetService("UserInputService")
 	local LP=game:GetService("Players").LocalPlayer
 	local PG=LP:WaitForChild("PlayerGui")
-	local sin,cos,pi,deg,floor,min,max=math.sin,math.cos,math.pi,math.deg,math.floor,math.min,math.max
+	local sin,cos,abs,pi,deg,floor,min,max=math.sin,math.cos,math.abs,math.pi,math.deg,math.floor,math.min,math.max
 	local A,WHITE=Vector2.new(.5,.5),Color3.new(1,1,1)
 
 	local CY=Color3.fromRGB(96,190,255)
@@ -102,12 +102,16 @@ do
 		for i=1,50 do addDust(0) end
 
 		local warp={}
-		for i=1,110 do
-			local a=rnd2:NextNumber(0,2*pi)
-			local f=mk("Frame",{AnchorPoint=A,Rotation=math.deg(a),Visible=false,
-				BackgroundColor3=i%3==0 and WHITE or Color3.fromRGB(191,216,255),ZIndex=2},SB)
-			warp[i]={f=f,c=cos(a),s=sin(a),ph=rnd2:NextNumber(),sp=rnd2:NextNumber(.8,1.6)}
+		local function makeWarp()
+			warp={}
+			for i=1,110 do
+				local a=rnd2:NextNumber(0,2*pi)
+				local f=mk("Frame",{AnchorPoint=A,Rotation=math.deg(a),Visible=false,
+					BackgroundColor3=i%3==0 and WHITE or Color3.fromRGB(191,216,255),ZIndex=2},SB)
+				warp[i]={f=f,c=cos(a),s=sin(a),ph=rnd2:NextNumber(),sp=rnd2:NextNumber(.8,1.6)}
+			end
 		end
+		makeWarp()
 		local core=mk("Frame",{AnchorPoint=A,BackgroundColor3=WHITE,ZIndex=3},SB)
 		mk("UICorner",{CornerRadius=UDim.new(1,0)},core)
 		local coreGlow=mk("UIStroke",{Color=Color3.fromRGB(191,216,255),Transparency=.7},core)
@@ -241,17 +245,23 @@ do
 				draw(p,x,p.y,p.z,edge(x)*.7*clampf(t-p.born,0,1))
 			end
 		end)
+
+		local function resetStage()
+			t0=os.clock()
+			nextDust=0
+			for _,p in ipairs(dust) do pcall(function() p.f:Destroy() end) end
+			count=count-#dust
+			dust={}
+			for i=1,50 do addDust(0) end
+			if warp then for _,w in ipairs(warp) do pcall(function() w.f:Destroy() end) end end
+			makeWarp()
+		end
+		return resetStage
 	end
-	local bgHolder=mk("Frame",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ClipsDescendants=true,ZIndex=1,Parent=root})
+	local stationReset=nil
+mk("Frame",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ClipsDescendants=true,ZIndex=1,Parent=root})
 	buildStation(bgHolder)
 
-	-- 细网格
-	for x=24,PW-1,28 do
-		mk("Frame",{Position=UDim2.fromOffset(x,0),Size=UDim2.new(0,1,1,0),BackgroundColor3=CY,BackgroundTransparency=.965,ZIndex=3,Parent=root})
-	end
-	for y=24,PH-1,28 do
-		mk("Frame",{Position=UDim2.fromOffset(0,y),Size=UDim2.new(1,0,0,1),BackgroundColor3=CY,BackgroundTransparency=.965,ZIndex=3,Parent=root})
-	end
 
 	-- 四角 HUD 括号
 	local function bracket(ax,ay,px,py)
@@ -454,6 +464,7 @@ do
 			if sel then duang(n.btn,.94) end
 		end
 		for k,p in ipairs(pages) do p.Visible=false p.GroupTransparency=1 end
+		if stationReset then pcall(stationReset) end
 		local np=pages[i]
 		np.Visible=true
 		beam.Visible=true
