@@ -3635,7 +3635,7 @@ LP.CharacterAdded:Connect(function()
 end)
 pcall(function() local p=safeParent() local g=p and p:FindFirstChild("wx_toast") if g then g:Destroy() end end)
 print("[wx] 加载完成")
---====== LLL 启动动画：无限递进太空站 v6（跃迁开场+扫描成形；点“访问”/出错/跳过 才显示 wx 图标和面板） ======
+--====== LLL 启动动画：无限递进太空站 v6（跃迁开场+扫描成形；点“访问”/出错 才显示 wx 图标和面板） ======
 ;(function()
 local env=(getgenv and getgenv()) or _G
 if env.WX_BOOTING then
@@ -3860,8 +3860,6 @@ print("all systems nominal, welcome aboard")
 	end
 	local btn,btnBox=glass(ui,"访 问",A,UDim2.fromScale(.5,.915),UDim2.fromScale(.22,.095),20)
 	btnBox.Visible=false btnBox.GroupTransparency=1
-	local skip=glass(gui,"SKIP >",Vector2.new(1,0),UDim2.new(.97,0,0,16),UDim2.fromOffset(94,38),14)
-	skip.Activated:Connect(kill)
 
 	local t0,closeT,shown=os.clock(),nil,false
 	btn.Activated:Connect(function() if shown and not closeT then closeT=os.clock() end end)
