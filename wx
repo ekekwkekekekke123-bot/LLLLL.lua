@@ -4662,10 +4662,28 @@ end)()
 					if S.TrigDot then dot.Visible=true dot.Position=UDim2.fromOffset(x,y) else dot.Visible=false end
 					local cps=math.clamp(tonumber(S.TrigCps) or 10,1,20)
 					nextTrig=now+1/cps
-					pcall(function()
-						VIM:SendMouseButtonEvent(x,y,0,true,1)
-						VIM:SendMouseButtonEvent(x,y,0,false,1)
-					end)
+					local md=S.TrigMode or "鼠标"
+					if md=="鼠标" or md=="全部" then
+						pcall(function()
+							VIM:SendMouseButtonEvent(x,y,0,true,1)
+							VIM:SendMouseButtonEvent(x,y,0,false,1)
+						end)
+					end
+					if md=="键盘" or md=="全部" then
+						local kn=tostring(S.TrigKey or "F"):gsub("%s","")
+						local kc=Enum.KeyCode[kn:upper()]
+						if kc then
+							pcall(function() VIM:SendKeyEvent(true,kc,false,game) end)
+							task.delay(0.05,function()
+								pcall(function() VIM:SendKeyEvent(false,kc,false,game) end)
+							end)
+						end
+					end
+					if md=="工具" or md=="全部" then
+						local ch=LP.Character
+						local tk=ch and ch:FindFirstChildOfClass("Tool")
+						if tk then pcall(function() tk:Activate() end) end
+					end
 				else
 					dot.Visible=false
 				end
@@ -4724,6 +4742,10 @@ end)()
 	hd(pgM,"自动扳机（Triggerbot）")
 	tg(pgM,"启用自动扳机",false,function(v) S.TrigOn=v end)
 		wxDesc(pgM,"准星附近 FOV 内有人时自动点左键")
+	sg(pgM,"开火方式",{"鼠标","键盘","工具","全部"},S.TrigMode or "鼠标",function(v) S.TrigMode=v end)
+		wxDesc(pgM,"鼠标=点屏幕坐标；键盘=按下面那个键；工具=调手上工具 Activate；全部=三种一起发")
+	trow(pgM,"开火按键（键盘模式）","TrigKey","F")
+		wxDesc(pgM,"填一个键名：F / E / R / Space 这种")
 	nb(pgM,"点击频率 CPS","TrigCps",S.TrigCps or 10,"1-20",1,20)
 		wxDesc(pgM,"每秒点击次数 1-20")
 	tg(pgM,"显示移动端按钮",false,function(v) S.TrigBtn=v btn.Visible=v end)
