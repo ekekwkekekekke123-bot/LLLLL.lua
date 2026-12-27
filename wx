@@ -140,25 +140,25 @@ function R(o,r) local u=Instance.new("UICorner") u.CornerRadius=(r>1) and UDim.n
 function SK(o,c,t) local s=Instance.new("UIStroke") s.Color=c s.Thickness=1 s.Transparency=t or 0 s.Parent=o return s end
 local W=Color3.new(1,1,1) local YEL=Color3.fromRGB(255,220,40) local dead=false local hue=0
 local C={
- bg=Color3.fromRGB(238,233,223),
- row=Color3.fromRGB(246,241,232),
- off=Color3.fromRGB(212,204,191),
- accent=Color3.fromRGB(190,74,64),
- txt=Color3.fromRGB(38,38,38),
- dim=Color3.fromRGB(108,103,95)
+ bg=Color3.fromRGB(6,6,8),
+ row=Color3.fromRGB(22,22,26),
+ off=Color3.fromRGB(62,62,68),
+ accent=Color3.fromRGB(255,255,255),
+ txt=Color3.fromRGB(240,240,240),
+ dim=Color3.fromRGB(150,150,155)
 }
 --===== 液态玻璃 / duang（面板用） =====
 _G.WXLIQ={}
 function wxGlass(o,rad,border)
 	o.BackgroundColor3=Color3.fromRGB(255,255,255)
-	o.BackgroundTransparency=.88
+	o.BackgroundTransparency=.97
 	if rad and rad>0 then R(o,rad) end
 	local g=Instance.new("UIGradient")
 	g.Rotation=90
-	g.Color=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(224,214,198))
-	g.Transparency=NumberSequence.new{NumberSequenceKeypoint.new(0,.6),NumberSequenceKeypoint.new(.35,.84),NumberSequenceKeypoint.new(.5,.72),NumberSequenceKeypoint.new(.65,.88),NumberSequenceKeypoint.new(1,.97)}
+	g.Color=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(170,170,178))
+	g.Transparency=NumberSequence.new{NumberSequenceKeypoint.new(0,.82),NumberSequenceKeypoint.new(.35,.93),NumberSequenceKeypoint.new(.5,.87),NumberSequenceKeypoint.new(.65,.95),NumberSequenceKeypoint.new(1,1)}
 	g.Parent=o
-	if border then local st=Instance.new("UIStroke") st.Color=Color3.fromRGB(120,110,98) st.Transparency=.45 st.Thickness=1 st.Parent=o end
+	if border then local st=Instance.new("UIStroke") st.Color=Color3.fromRGB(255,255,255) st.Transparency=.55 st.Thickness=1 st.Parent=o end
 	local LQ=_G.WXLIQ
 	LQ[#LQ+1]={g=g,ph=#LQ*1.7,sp=.5+.2*((#LQ)%3)}
 	return o
@@ -166,8 +166,8 @@ end
 function wxDuang(o,k)
 	local us=o:FindFirstChildOfClass("UIScale")
 	if not us then us=Instance.new("UIScale") us.Parent=o end
-	us.Scale=k or .93
-	TS:Create(us,TweenInfo.new(.45,Enum.EasingStyle.Elastic,Enum.EasingDirection.Out),{Scale=1}):Play()
+	us.Scale=k or .95
+	TS:Create(us,TweenInfo.new(.62,Enum.EasingStyle.Elastic,Enum.EasingDirection.Out),{Scale=1}):Play()
 end
 local S={SpOn=false,SpV=50,JpOn=false,JpInf=false,JpH=50,FlOn=false,FlV=35,FlMd="物理",NcOn=false,ESMax=5000,TrPos="顶部",AiOn=false,AiTeam=false,AiVis=false,AiWall=false,AiMiss=false,AiAcc=100,AiType="玩家",AiPart="Head",AiPrio="准星最近",AiMax=500,SilentMode="Raycast",AiSilent=true,FovOn=true,FovR=55,FovFixed=true,ShowT=true,TgtC={Col=Color3.fromRGB(60,90,255),Rain=false},RainOn=false,RainSpd=1,InfoStyle="独立面板",ShowName=true,ShowHp=true,ShowDist=true,ShowType=true,AiHl=false,ArR=55,BoxMd="2D",HlC={Col=W,Rain=false},HlRain=false,DmgOn=false,HitSnd="关闭",TLine=false,TrC={Col=YEL,Rain=false},Lock="无",NameHunt=false,NameInput="",SecOn=false,AutoOn=false,IRange=false,IVal=20,NpcOn=false,NpcHl=false,NpcBx=false,NpcNm=false,NpcHp=false,NpcDs=false,NV=false,LPlOn=false,NoFog=false,NoShake=false,FC=false,FCSpd=10,ESPInt=false,GravOn=false,GravV=196.2,InvisOn=false}
  _G.wxS=S  
@@ -1143,30 +1143,45 @@ pcall(function()
 end)
 local LGT=game:GetService("Lighting")
 local function nvSet()
+	local ccw=LGT:FindFirstChild("wx_nvcc")
 	if S.NV or S.NVX then
 		if RT.nv0==nil then RT.nv0={LGT.Brightness,LGT.Ambient,LGT.OutdoorAmbient} end
+		if not ccw then ccw=Instance.new("ColorCorrectionEffect") ccw.Name="wx_nvcc" ccw.Parent=LGT end
+		ccw.Enabled=true
 		if S.NVX then
-			LGT.Brightness=12
-			LGT.Ambient=Color3.fromRGB(255,255,255)
-			LGT.OutdoorAmbient=Color3.fromRGB(255,255,255)
+			LGT.Brightness=28
+			LGT.Ambient=Color3.fromRGB(235,235,235)
+			LGT.OutdoorAmbient=Color3.fromRGB(235,235,235)
+			ccw.Brightness=0.5 ccw.Contrast=0.2 ccw.Saturation=0.15
 		else
-			LGT.Brightness=3
-			LGT.Ambient=Color3.fromRGB(190,190,190)
-			LGT.OutdoorAmbient=Color3.fromRGB(190,190,190)
+			LGT.Brightness=8
+			LGT.Ambient=Color3.fromRGB(215,215,215)
+			LGT.OutdoorAmbient=Color3.fromRGB(215,215,215)
+			ccw.Brightness=0.25 ccw.Contrast=0.12 ccw.Saturation=0.05
 		end
 	elseif RT.nv0 then
 		LGT.Brightness=RT.nv0[1]
 		LGT.Ambient=RT.nv0[2]
 		LGT.OutdoorAmbient=RT.nv0[3]
+		if ccw then ccw.Enabled=false end
 		RT.nv0=nil
 	end
 end
 local function fogSet()
+	local atms={}
+	for _,ch in ipairs(LGT:GetChildren()) do if ch:IsA("Atmosphere") then atms[#atms+1]=ch end end
 	if S.NoFog then
-		if RT.fg0==nil then RT.fg0={LGT.FogEnd,LGT.FogStart} end
+		if RT.fg0==nil then
+			local sv={}
+			for _,a in ipairs(atms) do sv[#sv+1]={a,a.Density,a.Haze} end
+			RT.fg0={LGT.FogEnd,LGT.FogStart,sv}
+		end
 		LGT.FogEnd=100000 LGT.FogStart=0
+		for _,a in ipairs(atms) do a.Density=0 a.Haze=0 end
 	elseif RT.fg0 then
-		LGT.FogEnd=RT.fg0[1] LGT.FogStart=RT.fg0[2] RT.fg0=nil
+		LGT.FogEnd=RT.fg0[1] LGT.FogStart=RT.fg0[2]
+		for _,r in ipairs(RT.fg0[3]) do if r[1] and r[1].Parent then r[1].Density=r[2] r[1].Haze=r[3] end end
+		RT.fg0=nil
 	end
 end
           local function shakeSet()
@@ -1388,7 +1403,7 @@ end
 wxInitGlass()
 local pn=B("Frame",{Size=UDim2.fromOffset(PW,PH),Position=UDim2.fromOffset(math.floor((vp0.X-PW)/2),math.floor((vp0.Y-PH)/2)),BackgroundColor3=C.bg,BackgroundTransparency=0.05,Visible=false,ClipsDescendants=true,ZIndex=10,Parent=gui}) SK(pn,Color3.fromRGB(120,110,98),0.55)
 local pg=Instance.new("UIGradient")
-pg.Color=ColorSequence.new(Color3.fromRGB(248,244,236),Color3.fromRGB(229,222,210))
+pg.Color=ColorSequence.new(Color3.fromRGB(16,16,18),Color3.fromRGB(6,6,8))
 pg.Rotation=90
 pg.Parent=pn
 -- 四角 HUD 括号（面板直角）
@@ -1396,8 +1411,8 @@ function wxBracket(ax,ay,px,py)
 	local h=B("Frame",{AnchorPoint=Vector2.new(ax,ay),Position=UDim2.fromOffset(px,py),Size=UDim2.fromOffset(0,0),BackgroundTransparency=1,ZIndex=40,Parent=pn})
 	local hx=ax==0 and 0 or -16
 	local vy=ay==0 and 0 or -16
-	B("Frame",{Position=UDim2.fromOffset(hx,0),Size=UDim2.fromOffset(16,1.5),BackgroundColor3=C.accent,BackgroundTransparency=.25,ZIndex=40,Parent=h})
-	B("Frame",{Position=UDim2.fromOffset(0,vy),Size=UDim2.fromOffset(1.5,16),BackgroundColor3=C.accent,BackgroundTransparency=.25,ZIndex=40,Parent=h})
+	B("Frame",{Position=UDim2.fromOffset(hx,0),Size=UDim2.fromOffset(16,1),BackgroundColor3=W,BackgroundTransparency=.3,ZIndex=40,Parent=h})
+	B("Frame",{Position=UDim2.fromOffset(0,vy),Size=UDim2.fromOffset(1,16),BackgroundColor3=W,BackgroundTransparency=.3,ZIndex=40,Parent=h})
 end
 wxBracket(0,0,7,7) wxBracket(1,0,PW-7,7) wxBracket(0,1,7,PH-7) wxBracket(1,1,PW-7,PH-7)
 if BGID~="" then
@@ -1513,28 +1528,41 @@ local sb={} for i,nm in ipairs({"玩家功能","透视功能","自瞄","子弹�
 local function spage(v) local f=B("ScrollingFrame",{Size=UDim2.new(1,-80,1,-37),Position=UDim2.fromOffset(76,35),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=2,ScrollBarImageColor3=C.off,AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollingDirection=Enum.ScrollingDirection.Y,Visible=v,ZIndex=14,Parent=pn}) B("UIListLayout",{Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder,Parent=f}) B("UIPadding",{PaddingBottom=UDim.new(0,8),PaddingRight=UDim.new(0,4),Parent=f}) return f end
 local pgP=spage(true) local pgE=spage(false) local pgM=spage(false) local pgA=spage(false) local pgI=spage(false) local pgN=spage(false) local pgV=spage(false) pgD2=spage(false) local pgW=spage(false) local pgS=spage(false) pgSv=spage(false) pgR=spage(false) pgT=spage(false) local pgB=spage(false)
                         local tabs={sb[1],sb[2],sb[3],sb[4],sb[5],sb[6],sb[7],sb[8],sb[9],sb[10],sb[11],sb[12],sb[13],sb[14]} local pages={pgP,pgE,pgM,pgA,pgI,pgN,pgV,pgD2,pgW,pgS,pgSv,pgR,pgT,pgB}
-wxBeam=B("Frame",{Position=UDim2.fromOffset(426,35),Size=UDim2.new(0,2,1,-37),BackgroundColor3=C.accent,BackgroundTransparency=.05,Visible=false,ZIndex=30,Parent=pn})
+wxBeam=B("Frame",{Position=UDim2.fromOffset(426,35),Size=UDim2.new(0,96,1,-37),BackgroundColor3=W,BackgroundTransparency=1,Visible=false,ZIndex=30,Parent=pn})
+_G.wxBeamG=Instance.new("UIGradient")
+_G.wxBeamG.Transparency=NumberSequence.new{NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.25,.35),NumberSequenceKeypoint.new(1,1)}
+_G.wxBeamG.Parent=wxBeam
 local function selp(i)
 	for k=1,#tabs do
 		local sel=(k==i)
 		pages[k].Visible=sel
 		local t2=tabs[k]
 		local lb=t2:FindFirstChild("wxTxt")
-		if lb then lb.TextColor3=sel and C.accent or C.txt end
+		if lb then lb.TextColor3=sel and C.accent or C.dim end
 		local sq=t2:FindFirstChild("wxSq")
 		if sq then sq.Visible=sel end
-		TS:Create(t2,TweenInfo.new(.15),{BackgroundTransparency=sel and .8 or .9}):Play()
+		TS:Create(t2,TweenInfo.new(.15),{BackgroundTransparency=sel and .92 or .97}):Play()
 	end
-	wxBeam.Visible=true
-	wxBeam.Position=UDim2.fromOffset(426,35)
-	TS:Create(wxBeam,TweenInfo.new(.3,Enum.EasingStyle.Quad,Enum.EasingDirection.In),{Position=UDim2.fromOffset(76,35)}):Play()
-	task.delay(.34,function() wxBeam.Visible=false end)
+	_G.WXSCAN=os.clock()
 end
 for k=1,#tabs do tabs[k].MouseButton1Click:Connect(function() selp(k) end) end
 RS.RenderStepped:Connect(function(dt)
 	for _,b in ipairs(tabs) do
 		local sq=b:FindFirstChild("wxSq")
 		if sq and sq.Visible then sq.Rotation=(sq.Rotation+dt*170)%360 end
+	end
+	local sc=_G.WXSCAN
+	if sc then
+		local p=(os.clock()-sc)/0.42
+		if p>=1 then
+			wxBeam.Visible=false
+			_G.WXSCAN=nil
+		else
+			local a=math.clamp(math.min(p/0.15,1)*math.min((1-p)/0.22,1),0,1)
+			wxBeam.Visible=true
+			wxBeam.Position=UDim2.fromOffset(426-350*p,35)
+			wxBeam.BackgroundTransparency=1-a
+		end
 	end
 	local acc=(_G.WXLIQACC or 0)+dt
 	if acc>=0.04 then
@@ -1971,6 +1999,7 @@ local function nb(par,l,k,dv,ph,mn,mx)
 	trk.InputBegan:Connect(function(ip)
 		if ip.UserInputType==Enum.UserInputType.MouseButton1 or ip.UserInputType==Enum.UserInputType.Touch then
 			dragging=true
+			wxDuang(knB,.7)
 			fromX(ip.Position.X)
 		end
 	end)
@@ -4669,9 +4698,9 @@ end
 		pcall(function() e.Parent=L2 end)
 		return e
 	end
-	local dof=mkFX("DepthOfFieldEffect","wx_dof") dof.FocusDistance=45 dof.InFocusRadius=26 dof.NearIntensity=0.55 dof.FarIntensity=0.2
-	local bloom=mkFX("BloomEffect","wx_bloom") bloom.Intensity=0.55 bloom.Size=26 bloom.Threshold=1.05
-	local sun=mkFX("SunRaysEffect","wx_sunrays") sun.Intensity=0.12 sun.Spread=0.65
+	local dof=mkFX("DepthOfFieldEffect","wx_dof") dof.FocusDistance=28 dof.InFocusRadius=18 dof.NearIntensity=0.85 dof.FarIntensity=0.45
+	local bloom=mkFX("BloomEffect","wx_bloom") bloom.Intensity=1.1 bloom.Size=38 bloom.Threshold=0.85
+	local sun=mkFX("SunRaysEffect","wx_sunrays") sun.Intensity=0.38 sun.Spread=0.9
 	local cc2=mkFX("ColorCorrectionEffect","wx_cc2")
 
 	local WSAVE=nil
@@ -4683,11 +4712,11 @@ end
 				if not WSAVE then
 					WSAVE={c=ter.WaterColor,t=ter.WaterTransparency,r=ter.WaterReflectance,ws=ter.WaterWaveSize,v=ter.WaterWaveSpeed}
 				end
-				ter.WaterColor=Color3.fromRGB(70,150,210)
-				ter.WaterTransparency=0.12
-				ter.WaterReflectance=0.85
-				ter.WaterWaveSize=0.25
-				ter.WaterWaveSpeed=12
+				ter.WaterColor=Color3.fromRGB(100,190,255)
+				ter.WaterTransparency=0.04
+				ter.WaterReflectance=1
+				ter.WaterWaveSize=0.15
+				ter.WaterWaveSpeed=10
 			elseif WSAVE then
 				local s=WSAVE WSAVE=nil
 				ter.WaterColor=s.c ter.WaterTransparency=s.t ter.WaterReflectance=s.r ter.WaterWaveSize=s.ws ter.WaterWaveSpeed=s.v
@@ -4741,17 +4770,15 @@ end
 					local night=false
 					local ok2,ct=pcall(function() return L2.ClockTime end)
 					if ok2 and ct then night=(ct<6 or ct>18) end
-					if night then
-						L2.Brightness=math.max(L2.Brightness,(BASE.br or 1)+0.35)
-						L2.Ambient=(BASE.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(140,165,215),0.35)
-						L2.OutdoorAmbient=(BASE.oa or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(120,145,205),0.2)
-					end
+					L2.Brightness=math.max(L2.Brightness,(BASE.br or 1)+0.9)
+					L2.Ambient=(BASE.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(150,180,240),0.5)
+					L2.OutdoorAmbient=(BASE.oa or Color3.new(0.5,0.5,0.5)):Lerp(Color3.fromRGB(130,160,225),0.35)
 				end
 				if S.InLight and root and ch then
 					local rp=RaycastParams.new() rp.FilterType=Enum.RaycastFilterType.Exclude rp.FilterDescendantsInstances={ch}
-					local hit=workspace:Raycast(root.Position,Vector3.new(0,18,0),rp)
+					local hit=workspace:Raycast(root.Position,Vector3.new(0,45,0),rp)
 					if hit then
-						L2.Ambient=(BASE.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.new(1,1,1),0.3)
+						L2.Ambient=(BASE.am or Color3.new(0.5,0.5,0.5)):Lerp(Color3.new(1,1,1),0.7)
 					end
 				end
 				if S.NoGlare and cam and cc2 then
@@ -4765,7 +4792,7 @@ end
 						if (col.R+col.G+col.B)>2.2 then bright=true end
 					end
 					cc2.Enabled=true
-					cc2.Brightness=bright and -0.12 or 0
+					cc2.Brightness=bright and -0.4 or 0
 				elseif cc2 then
 					cc2.Brightness=0
 				end
