@@ -165,9 +165,14 @@ function wxGlass(o,rad,border)
 end
 function wxDuang(o,k)
 	local us=o:FindFirstChildOfClass("UIScale")
-	if not us then us=Instance.new("UIScale") us.Parent=o end
-	us.Scale=k or .95
-	TS:Create(us,TweenInfo.new(.62,Enum.EasingStyle.Elastic,Enum.EasingDirection.Out),{Scale=1}):Play()
+	if not us then us=Instance.new("UIScale") us.Parent=o us.Scale=1 end
+	local list=_G.WXSPR
+	if not list then list={} _G.WXSPR=list end
+	local e
+	for _,v in ipairs(list) do if v.us==us then e=v break end end
+	if not e then e={us=us,x=1,v=0} list[#list+1]=e end
+	e.v=e.v-(k or 1)
+	if e.v<-3 then e.v=-3 end
 end
 local S={SpOn=false,SpV=50,JpOn=false,JpInf=false,JpH=50,FlOn=false,FlV=35,FlMd="物理",NcOn=false,ESMax=5000,TrPos="顶部",AiOn=false,AiTeam=false,AiVis=false,AiWall=false,AiMiss=false,AiAcc=100,AiType="玩家",AiPart="Head",AiPrio="准星最近",AiMax=500,SilentMode="Raycast",AiSilent=true,FovOn=true,FovR=55,FovFixed=true,ShowT=true,TgtC={Col=Color3.fromRGB(60,90,255),Rain=false},RainOn=false,RainSpd=1,InfoStyle="独立面板",ShowName=true,ShowHp=true,ShowDist=true,ShowType=true,AiHl=false,ArR=55,BoxMd="2D",HlC={Col=W,Rain=false},HlRain=false,DmgOn=false,HitSnd="关闭",TLine=false,TrC={Col=YEL,Rain=false},Lock="无",NameHunt=false,NameInput="",SecOn=false,AutoOn=false,IRange=false,IVal=20,NpcOn=false,NpcHl=false,NpcBx=false,NpcNm=false,NpcHp=false,NpcDs=false,NV=false,LPlOn=false,NoFog=false,NoShake=false,FC=false,FCSpd=10,ESPInt=false,GravOn=false,GravV=196.2,InvisOn=false}
  _G.wxS=S  
@@ -1415,6 +1420,44 @@ function wxBracket(ax,ay,px,py)
 	B("Frame",{Position=UDim2.fromOffset(0,vy),Size=UDim2.fromOffset(1,16),BackgroundColor3=W,BackgroundTransparency=.3,ZIndex=40,Parent=h})
 end
 wxBracket(0,0,7,7) wxBracket(1,0,PW-7,7) wxBracket(0,1,7,PH-7) wxBracket(1,1,PW-7,PH-7)
+--===== 面板配色主题：暖白 / 黑底 / 透明 =====
+function wxThemeApply()
+	if not pn then return end
+	local TH={
+		["暖白"]={bg=Color3.fromRGB(238,233,223),row=Color3.fromRGB(246,241,232),off=Color3.fromRGB(212,204,191),accent=Color3.fromRGB(190,74,64),txt=Color3.fromRGB(38,38,38),dim=Color3.fromRGB(108,103,95),g1=Color3.fromRGB(248,244,236),g2=Color3.fromRGB(229,222,210)},
+		["黑底"]={bg=Color3.fromRGB(6,6,8),row=Color3.fromRGB(22,22,26),off=Color3.fromRGB(62,62,68),accent=Color3.fromRGB(255,255,255),txt=Color3.fromRGB(240,240,240),dim=Color3.fromRGB(150,150,155),g1=Color3.fromRGB(16,16,18),g2=Color3.fromRGB(6,6,8)},
+		["透明"]={bg=Color3.fromRGB(6,6,8),row=Color3.fromRGB(22,22,26),off=Color3.fromRGB(62,62,68),accent=Color3.fromRGB(255,255,255),txt=Color3.fromRGB(240,240,240),dim=Color3.fromRGB(150,150,155),g1=Color3.fromRGB(16,16,18),g2=Color3.fromRGB(6,6,8)}
+	}
+	local th=S.PanelTheme or "暖白"
+	local old=TH[_G.WXTHEME or "黑底"] or TH["黑底"]
+	local new=TH[th] or TH["暖白"]
+	local function key(c) return math.floor(c.R*255+.5).."_"..math.floor(c.G*255+.5).."_"..math.floor(c.B*255+.5) end
+	local map={}
+	for k in pairs(new) do map[key(old[k])]=new[k] end
+	local function conv(c)
+		local m=map[key(c)]
+		return m or c
+	end
+	for _,d in ipairs(pn:GetDescendants()) do
+		pcall(function()
+			if d:IsA("GuiObject") and d.BackgroundTransparency<=0.8 then d.BackgroundColor3=conv(d.BackgroundColor3) end
+			if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then d.TextColor3=conv(d.TextColor3) end
+			if d:IsA("UIStroke") then d.Color=conv(d.Color) end
+		end)
+	end
+	C.bg=new.bg C.row=new.row C.off=new.off C.accent=new.accent C.txt=new.txt C.dim=new.dim
+	pn.BackgroundColor3=new.bg
+	if th=="透明" then
+		local pct=math.clamp(tonumber(S.PanelAlpha) or 100,0,100)
+		pn.BackgroundTransparency=pct/100
+		pg.Enabled=pct<100
+	else
+		pn.BackgroundTransparency=0.05
+		pg.Enabled=true
+	end
+	pg.Color=ColorSequence.new(new.g1,new.g2)
+	_G.WXTHEME=th
+end
 if BGID~="" then
 	local bg=B("ImageLabel",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Image="rbxassetid://"..BGID,ScaleType=Enum.ScaleType.Crop,ZIndex=0,Parent=pn})
 	bg.ImageRectOffset=Vector2.new(0,0) bg.ImageRectSize=Vector2.new(1440,610)
@@ -1550,6 +1593,25 @@ RS.RenderStepped:Connect(function(dt)
 	for _,b in ipairs(tabs) do
 		local sq=b:FindFirstChild("wxSq")
 		if sq and sq.Visible then sq.Rotation=(sq.Rotation+dt*170)%360 end
+	end
+	local SPR=_G.WXSPR
+	if SPR then
+		local dd=math.min(dt,0.05)
+		for i=#SPR,1,-1 do
+			local e=SPR[i]
+			if not e.us or not e.us.Parent then
+				table.remove(SPR,i)
+			else
+				local f=-180*(e.x-1)-12*e.v
+				e.v=e.v+f*dd
+				e.x=e.x+e.v*dd
+				if math.abs(e.x-1)<0.0015 and math.abs(e.v)<0.02 then
+					e.x=1 e.v=0 e.us.Scale=1 table.remove(SPR,i)
+				else
+					e.us.Scale=e.x
+				end
+			end
+		end
 	end
 	local sc=_G.WXSCAN
 	if sc then
@@ -2328,7 +2390,7 @@ function apK(k)
 		elseif k=="FC" then fcSet()
 	elseif k=="SpinOn" or k=="SpinV" then spinSet()
 	elseif k=="TwOn" then twSet()
-						elseif k=="TpOn" then tpSet() elseif k=="RevOn" then wxRev() elseif k=="AutoJp" then wxAutoJump() elseif k=="AimOn" then S.FovOn=S.AimOn or S.FovOn S.FovR=55 elseif k=="XrOn" or k=="XrV" then wxXRSet(S) elseif k=="FovVal" or k=="FovOn" then if wxApplyFov then wxApplyFov() end elseif k=="ZoomVal" or k=="ZoomOn" then if wxApplyZoom then wxApplyZoom() end end
+						elseif k=="TpOn" then tpSet() elseif k=="RevOn" then wxRev() elseif k=="AutoJp" then wxAutoJump() elseif k=="AimOn" then S.FovOn=S.AimOn or S.FovOn S.FovR=55 elseif k=="XrOn" or k=="XrV" then wxXRSet(S) elseif k=="FovVal" or k=="FovOn" then if wxApplyFov then wxApplyFov() end elseif k=="ZoomVal" or k=="ZoomOn" then if wxApplyZoom then wxApplyZoom() end elseif k=="PanelTheme" or k=="PanelAlpha" then if wxThemeApply then wxThemeApply() end end
 end
 function T(par,l,k,dv) TGS=TGS or {} local rw,pl,kn,set2=tg(par,l,dv,function(v) S[k]=v apK(k) end) TGS[k]=set2 end
 _G.wxPickColor=function(tb,sw)
@@ -4346,6 +4408,20 @@ local function wxCfgLoad()
 end
 task.delay(1.2,wxCfgLoad)
 hd(pgS,"配置")
+S.PanelTheme=S.PanelTheme or "暖白"
+S.PanelAlpha=tonumber(S.PanelAlpha) or 100
+sg(pgS,"面板颜色",{"暖白","黑底","透明"},S.PanelTheme,function(v)
+	S.PanelTheme=v
+	if wxAlphaRow then wxAlphaRow.Visible=(v=="透明") end
+	pcall(wxThemeApply)
+	pcall(wxCfgSave)
+end)
+wxDesc(pgS,"本次选择会自动记住，并在下一次生效")
+wxAlphaRow=nb(pgS,"修改透明彻底度","PanelAlpha",S.PanelAlpha,"0-100",0,100)
+wxDesc(pgS,"0%=不透明 100%=完全透明")
+wxAlphaRow.Visible=(S.PanelTheme=="透明")
+_G.WXTHEME="黑底"
+wxThemeApply()
 bt(pgS,"保存配置",function()
 	if wxCfgSave() then wxToast("保存成功") else wxToast("保存失败") end
 end)
