@@ -163,6 +163,11 @@ function wxGlass(o,rad,border)
 	LQ[#LQ+1]={g=g,ph=#LQ*1.7,sp=.5+.2*((#LQ)%3)}
 	return o
 end
+function wxOnAccent()
+	local c=C.accent
+	if (c.R+c.G+c.B)/3>0.6 then return Color3.new(0,0,0) end
+	return Color3.new(1,1,1)
+end
 function wxDuang(o,k)
 	local us=o:FindFirstChildOfClass("UIScale")
 	if not us then us=Instance.new("UIScale") us.Parent=o us.Scale=1 end
@@ -1825,7 +1830,7 @@ function wxSel(par,title,opts,dv,cb)
 	local rw=B("Frame",{Size=UDim2.new(1,-16,0,28),BackgroundColor3=C.off,BackgroundTransparency=0.15,BorderSizePixel=0,LayoutOrder=nxt(),ZIndex=30,Parent=par})
 	R(rw,7)
 	B("TextLabel",{Size=UDim2.new(1,-100,1,0),Position=UDim2.new(0,10,0,0),BackgroundTransparency=1,Text=title,TextColor3=C.txt,Font=Enum.Font.GothamMedium,TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=31,Parent=rw})
-	local val=B("TextLabel",{Size=UDim2.new(0,76,0,22),Position=UDim2.new(1,-84,0,3),BackgroundColor3=C.card,BackgroundTransparency=0.2,BorderSizePixel=0,Text=tostring(dv),TextColor3=C.accent,Font=Enum.Font.GothamMedium,TextSize=11,ZIndex=31,Parent=rw})
+	local val=B("TextLabel",{Size=UDim2.new(0,76,0,22),Position=UDim2.new(1,-84,0,3),BackgroundColor3=C.off,BackgroundTransparency=0.2,BorderSizePixel=0,Text=tostring(dv),TextColor3=C.txt,Font=Enum.Font.GothamMedium,TextSize=11,ZIndex=31,Parent=rw})
 	R(val,5)
 	local btn=B("TextButton",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Text="",ZIndex=32,Parent=rw})
 	btn.MouseButton1Click:Connect(function()
@@ -1916,7 +1921,7 @@ local function openSel(title,opts,cur,cb,anchor)
 			BackgroundColor3=C.off,
 			BackgroundTransparency=isOn and 0.55 or 1,
 			Text=tostring(opt),
-						TextColor3=isOn and C.accent or Color3.fromRGB(235,235,240),
+						TextColor3=isOn and Color3.fromRGB(255,255,255) or Color3.fromRGB(190,190,196),
 			Font=Enum.Font.GothamMedium,
 			TextSize=9,
 			TextXAlignment=Enum.TextXAlignment.Center,
@@ -1975,7 +1980,7 @@ local function sg(par,t,opts,dv,cb)
 		Text=tostring(dv),
 		Font=Enum.Font.GothamMedium,
 		TextSize=9,
-		TextColor3=C.accent,
+		TextColor3=C.txt,
 		TextXAlignment=Enum.TextXAlignment.Right,
 		TextTruncate=Enum.TextTruncate.AtEnd,
 		ZIndex=16,
@@ -2923,11 +2928,11 @@ bt(pgA,"刷新列表",function()
 	for _,p in ipairs(P:GetPlayers()) do
 		if p~=LP then
 			local b=B("TextButton",{Size=UDim2.new(1,0,0,20),BackgroundColor3=C.row,BackgroundTransparency=0.4,Text=p.Name,Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,AutoButtonColor=false,LayoutOrder=nxt(),ZIndex=15,Parent=pgA}) R(b,6)
-			if S.Lock==p.Name then b.BackgroundColor3=C.accent b.TextColor3=Color3.new(0,0,0) end
+			if S.Lock==p.Name then b.BackgroundColor3=C.accent b.TextColor3=wxOnAccent() end
 			b.MouseButton1Click:Connect(function()
 				S.Lock=p.Name lkStatus.Text="锁定状态: "..p.Name
 				for _,x in ipairs(nameBtns) do x.BackgroundColor3=C.row x.TextColor3=C.txt end
-				b.BackgroundColor3=C.accent b.TextColor3=Color3.new(0,0,0)
+				b.BackgroundColor3=C.accent b.TextColor3=wxOnAccent()
 			end)
 			table.insert(nameBtns,b)
 		end
