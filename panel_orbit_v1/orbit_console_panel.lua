@@ -9,12 +9,13 @@ do
 	local sin,cos,abs,pi,deg,floor,min,max=math.sin,math.cos,math.abs,math.pi,math.deg,math.floor,math.min,math.max
 	local A,WHITE=Vector2.new(.5,.5),Color3.new(1,1,1)
 
-	local CY=Color3.fromRGB(96,190,255)
-	local CY2=Color3.fromRGB(170,230,255)
-	local BG=Color3.fromRGB(7,11,20)
-	local CARD=Color3.fromRGB(11,19,32)
-	local TXT=Color3.fromRGB(214,232,255)
-	local DIM=Color3.fromRGB(96,124,160)
+	-- 黑白双色
+	local CY=Color3.fromRGB(225,225,225)
+	local CY2=Color3.fromRGB(255,255,255)
+	local BG=Color3.fromRGB(0,0,0)
+	local CARD=Color3.fromRGB(18,18,18)
+	local TXT=Color3.fromRGB(235,235,235)
+	local DIM=Color3.fromRGB(120,120,120)
 
 	local function mk(cls,p,par)
 		local o=Instance.new(cls)
@@ -62,7 +63,7 @@ do
 	-- ===== 背景：启动动画 v6 的太空站（无文案/代码/按钮） =====
 	local function clampf(x,a,b) return max(a,min(b,x)) end
 	local function buildStation(holder)
-		local SB=mk("Frame",{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromHex("05070D"),ClipsDescendants=true,ZIndex=1,Parent=holder})
+		local SB=mk("Frame",{Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromHex("000000"),ClipsDescendants=true,ZIndex=1,Parent=holder})
 		local SP=0.9
 		local rnd2=Random.new()
 		local count=0
@@ -107,20 +108,20 @@ do
 			for i=1,110 do
 				local a=rnd2:NextNumber(0,2*pi)
 				local f=mk("Frame",{AnchorPoint=A,Rotation=math.deg(a),Visible=false,
-					BackgroundColor3=i%3==0 and WHITE or Color3.fromRGB(191,216,255),ZIndex=2},SB)
+					BackgroundColor3=i%3==0 and WHITE or Color3.fromRGB(190,190,190),ZIndex=2},SB)
 				warp[i]={f=f,c=cos(a),s=sin(a),ph=rnd2:NextNumber(),sp=rnd2:NextNumber(.8,1.6)}
 			end
 		end
 		makeWarp()
 		local core=mk("Frame",{AnchorPoint=A,BackgroundColor3=WHITE,ZIndex=3},SB)
 		mk("UICorner",{CornerRadius=UDim.new(1,0)},core)
-		local coreGlow=mk("UIStroke",{Color=Color3.fromRGB(191,216,255),Transparency=.7},core)
+		local coreGlow=mk("UIStroke",{Color=WHITE,Transparency=.7},core)
 		local wave=mk("Frame",{AnchorPoint=A,BackgroundTransparency=1,Visible=false,ZIndex=3},SB)
 		mk("UICorner",{CornerRadius=UDim.new(1,0)},wave)
 		local waveLine=mk("UIStroke",{Color=WHITE,Thickness=3},wave)
 		local flash=mk("Frame",{Size=UDim2.fromScale(1,1),BackgroundColor3=WHITE,BackgroundTransparency=1,ZIndex=4},SB)
 		local beam=mk("Frame",{AnchorPoint=A,BackgroundColor3=WHITE,Visible=false,ZIndex=3},SB)
-		mk("UIStroke",{Color=Color3.fromRGB(191,216,255),Thickness=6,Transparency=.75},beam)
+		mk("UIStroke",{Color=WHITE,Thickness=6,Transparency=.75},beam)
 
 		local W,H,S,t,cyw,syw,ct,stt,cam2,scanX=0,0,0,0,1,0,1,0,9,0
 		local nextDust=0
@@ -175,7 +176,7 @@ do
 			if px<-10 or px>W+10 or py<-10 or py>H+10 or (t<4.2 and px>scanX) then fr.Visible=false return end
 			local f=clampf((cam2+4-d)/8,0,1)
 			local sz=2+3.5*f+(big or 0)
-			local col=big and WHITE or Color3.fromRGB(74,120,200):Lerp(Color3.fromRGB(191,216,255),f)
+			local col=big and WHITE or Color3.fromRGB(110,110,110):Lerp(Color3.fromRGB(245,245,245),f)
 			local a=(0.4+0.6*f)*A0
 			if t<4.2 and scanX-px<W*.07 then col=WHITE a=1 sz+=3 end
 			fr.Visible=true
@@ -298,7 +299,7 @@ do
 		local host=mk("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(18,19),Size=UDim2.fromOffset(12,12),BackgroundTransparency=1,ZIndex=7,Parent=btn})
 		local orb=mk("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(0,0),BackgroundTransparency=1,ZIndex=8,Parent=host})
 		mk("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromOffset(0,-9),Size=UDim2.fromOffset(3,3),BackgroundColor3=CY2,ZIndex=8,Parent=orb})
-		local dot=mk("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(7,7),BackgroundColor3=Color3.fromRGB(40,70,110),ZIndex=8,Parent=host})
+		local dot=mk("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(7,7),BackgroundColor3=Color3.fromRGB(60,60,60),ZIndex=8,Parent=host})
 		rnd(dot,1)
 		local tx=lbl(btn,{Position=UDim2.fromOffset(34,12),Size=UDim2.fromOffset(50,14),Text=string.format("%02d %s",i,nm),TextSize=10,TextColor3=DIM,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=7})
 		nodes[i]={btn=btn,bar=bar,orb=orb,dot=dot,tx=tx}
@@ -312,7 +313,7 @@ do
 		rnd(c,rad or 12)
 		local g=Instance.new("UIGradient")
 		g.Rotation=90
-		g.Color=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(175,205,245))
+		g.Color=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(200,200,200))
 		g.Transparency=NumberSequence.new{
 			NumberSequenceKeypoint.new(0,.6),
 			NumberSequenceKeypoint.new(.35,.84),
@@ -320,11 +321,6 @@ do
 			NumberSequenceKeypoint.new(.65,.88),
 			NumberSequenceKeypoint.new(1,.97)}
 		g.Parent=c
-		local st=Instance.new("UIStroke")
-		st.Color=Color3.fromRGB(255,255,255)
-		st.Transparency=.72
-		st.Thickness=1
-		st.Parent=c
 		liquids[#liquids+1]={g=g,ph=#liquids*1.7,sp=.5+.2*((#liquids)%3)}
 		return c
 	end
@@ -351,19 +347,13 @@ do
 		local c=cardAt(par,y,34)
 		lbl(c,{Position=UDim2.fromOffset(12,0),Size=UDim2.new(1,-60,1,0),Text=name,TextSize=10,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=8})
 		local hit=mk("TextButton",{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,Text="",AutoButtonColor=false,ZIndex=11,Parent=c})
-		local box=mk("Frame",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(20,20),BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=.94,ZIndex=9,Parent=c})
+		local box=mk("Frame",{AnchorPoint=Vector2.new(1,.5),Position=UDim2.new(1,-10,.5,0),Size=UDim2.fromOffset(20,20),BackgroundColor3=WHITE,BackgroundTransparency=1,ZIndex=9,Parent=c})
 		rnd(box,5)
-		sk(box,Color3.fromRGB(190,225,255),.3,1.2)
+		sk(box,WHITE,.45,1.2)
 		local ck=mk("TextLabel",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromOffset(18,18),BackgroundTransparency=1,Text="✓",Font=Enum.Font.GothamBold,TextSize=13,TextColor3=WHITE,TextTransparency=1,ZIndex=10,Parent=box})
 		local d={on=on and true or false,box=box,ck=ck}
 		local function paint()
-			if d.on then
-				TS:Create(box,TweenInfo.new(.16),{BackgroundTransparency=.35,BackgroundColor3=CY}):Play()
-				TS:Create(ck,TweenInfo.new(.16),{TextTransparency=0}):Play()
-			else
-				TS:Create(box,TweenInfo.new(.16),{BackgroundTransparency=.94,BackgroundColor3=Color3.fromRGB(255,255,255)}):Play()
-				TS:Create(ck,TweenInfo.new(.16),{TextTransparency=1}):Play()
-			end
+			TS:Create(ck,TweenInfo.new(.16),{TextTransparency=d.on and 0 or 1}):Play()
 		end
 		hit.Activated:Connect(function() d.on=not d.on paint() duang(c) end)
 		paint()
@@ -451,7 +441,7 @@ do
 		y=addToggle(p,y,"保存配置",false)
 	end
 
-	local beam=mk("Frame",{Size=UDim2.new(0,2,1,0),BackgroundColor3=Color3.fromRGB(200,240,255),BackgroundTransparency=.05,Visible=false,ZIndex=20,Parent=content})
+	local beam=mk("Frame",{Size=UDim2.new(0,2,1,0),BackgroundColor3=Color3.fromRGB(235,235,235),BackgroundTransparency=.05,Visible=false,ZIndex=20,Parent=content})
 	local cur=0
 	local function switch(i)
 		if cur==i then return end
@@ -460,7 +450,7 @@ do
 			local sel=k==i
 			TS:Create(n.bar,TweenInfo.new(.15),{BackgroundTransparency=sel and 0 or 1}):Play()
 			TS:Create(n.tx,TweenInfo.new(.15),{TextColor3=sel and CY2 or DIM}):Play()
-			TS:Create(n.dot,TweenInfo.new(.15),{BackgroundColor3=sel and CY2 or Color3.fromRGB(40,70,110)}):Play()
+			TS:Create(n.dot,TweenInfo.new(.15),{BackgroundColor3=sel and CY2 or Color3.fromRGB(60,60,60)}):Play()
 			if sel then duang(n.btn,.94) end
 		end
 		for k,p in ipairs(pages) do p.Visible=false p.GroupTransparency=1 end
