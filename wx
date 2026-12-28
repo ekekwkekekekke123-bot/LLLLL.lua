@@ -1462,6 +1462,7 @@ function wxThemeApply()
 	end
 	pg.Color=ColorSequence.new(new.g1,new.g2)
 	_G.WXTHEME=th
+	_G.wxPal=C
 end
 if BGID~="" then
 	local bg=B("ImageLabel",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Image="rbxassetid://"..BGID,ScaleType=Enum.ScaleType.Crop,ZIndex=0,Parent=pn})
@@ -1784,7 +1785,7 @@ xb.MouseButton1Click:Connect(function()
 	LG:Destroy() AG:Destroy() NG:Destroy() HUD:Destroy() gui:Destroy()
 end)
 local ord=0 local function nxt() ord=ord+1 return ord end
-local function wxDesc(par,txt) B("TextLabel",{Size=UDim2.new(1,0,0,16),BackgroundTransparency=1,Text=txt,Font=Enum.Font.Gotham,TextSize=8,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,LayoutOrder=nxt(),ZIndex=16,Parent=par}) end
+local function wxDesc(par,txt) B("TextLabel",{Size=UDim2.new(1,0,0,16),BackgroundTransparency=1,Text=txt,Font=Enum.Font.Gotham,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,LayoutOrder=nxt(),ZIndex=16,Parent=par}) end
 local function hd(par,t) B("TextLabel",{Size=UDim2.new(1,0,0,14),BackgroundTransparency=1,Text=t,Font=Enum.Font.GothamBold,TextSize=9,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=nxt(),ZIndex=16,Parent=par}) end
 local function tg(par,t,dv,cb)
 	local st=dv
@@ -2921,7 +2922,7 @@ hd(pgA,"信息") T(pgA,"开启/关闭显示面板","InfoOn",true) selrow(pgA,"�
 T(pgA,"显示目标名字","ShowName",true) T(pgA,"显示目标血量","ShowHp",true) T(pgA,"显示目标距离","ShowDist",true) T(pgA,"显示目标类别","ShowType",true)
 hd(pgA,"高亮") T(pgA,"启用高亮","AiHl",false) cr(pgA,"高亮颜色",S.HlC) T(pgA,"显示目标追踪线","TLine",false) cr(pgA,"追踪线颜色",S.TrC)
 hd(pgA,"锁定")
-local lkStatus=B("TextLabel",{Size=UDim2.new(1,0,0,22),BackgroundColor3=C.row,BackgroundTransparency=0.35,Text="锁定状态: 无",Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.accent,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=nxt(),ZIndex=15,Parent=pgA}) R(lkStatus,7) _G.wxLkStatus=lkStatus
+local lkStatus=B("TextLabel",{Size=UDim2.new(1,0,0,22),BackgroundColor3=C.row,BackgroundTransparency=0.35,Text="锁定状态: 无",Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=nxt(),ZIndex=15,Parent=pgA}) R(lkStatus,7) _G.wxLkStatus=lkStatus
 local nameBtns={}
 bt(pgA,"刷新列表",function()
 	for _,b in ipairs(nameBtns) do b:Destroy() end nameBtns={}
@@ -2956,7 +2957,7 @@ task.spawn(function()
 	end
 end)
 hd(pgA,"名称索敌") T(pgA,"启用名称索敌","NameHunt",false) trow(pgA,"名称","NameInput","输入 NPC 名称")
-local lt=B("TextLabel",{Size=UDim2.new(1,0,0,22),BackgroundColor3=C.row,BackgroundTransparency=0.35,Text="名称列表: --",Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.accent,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=nxt(),ZIndex=15,Parent=pgA}) R(lt,7)
+local lt=B("TextLabel",{Size=UDim2.new(1,0,0,22),BackgroundColor3=C.row,BackgroundTransparency=0.35,Text="名称列表: --",Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=nxt(),ZIndex=15,Parent=pgA}) R(lt,7)
 bt(pgA,"添加到列表",function() local n=S.NameInput if n and n~="" then table.insert(NL,n) lt.Text="名称列表: "..table.concat(NL," / ") end end)
 bt(pgA,"从列表中删除",function() if #NL>0 then table.remove(NL) end lt.Text="名称列表: "..(#NL>0 and table.concat(NL," / ") or "--") end)
 hd(pgI,"互动")nb (pgI,"ESP距离","IPD",1000,"0-2500",0,2500) T(pgI,"ESP互动","ESPInt",false) T(pgI,"秒互动","SecOn",false) T(pgI,"自动互动","AutoOn",false)
@@ -5570,7 +5571,7 @@ local pgB=_G.wxB
 			local ok,h=pcall(function() return gethui() end)
 			if ok and typeof(h)=="Instance" then sp2=h else sp2=game:GetService("CoreGui") end
 		end
-		local C={row=Color3.fromRGB(246,241,232),off=Color3.fromRGB(212,204,191),accent=Color3.fromRGB(190,74,64),txt=Color3.fromRGB(38,38,38)}
+		local C=(_G.wxPal or {row=Color3.fromRGB(246,241,232),off=Color3.fromRGB(212,204,191),accent=Color3.fromRGB(190,74,64),txt=Color3.fromRGB(38,38,38)})
 		local function B(c,p) local o=Instance.new(c) for k,v in pairs(p) do if k~="Parent" then o[k]=v end end if p.Parent then o.Parent=p.Parent end return o end
 		local function R(o,r) local u=Instance.new("UICorner") u.CornerRadius=(r>1) and UDim.new(0,r) or UDim.new(r,0) u.Parent=o end
 		local function SK(o,c,t) local s=Instance.new("UIStroke") s.Color=c s.Thickness=1 s.Transparency=t or 0 s.Parent=o return s end
@@ -5602,7 +5603,7 @@ local pgB=_G.wxB
 			local r=B("Frame",{Size=UDim2.new(1,0,0,50),BackgroundColor3=C.row,BorderSizePixel=0,LayoutOrder=ord,ZIndex=25,Parent=pgB})
 			R(r,8) SK(r,C.off,0.4)
 			B("TextLabel",{Size=UDim2.new(1,-86,0,16),Position=UDim2.fromOffset(10,4),BackgroundTransparency=1,Text=txt,Font=Enum.Font.GothamMedium,TextSize=10,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=26,Parent=r})
-			local val=B("TextLabel",{Size=UDim2.fromOffset(58,16),Position=UDim2.new(1,-66,0,4),BackgroundTransparency=1,Text="",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=C.accent,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=26,Parent=r})
+			local val=B("TextLabel",{Size=UDim2.fromOffset(58,16),Position=UDim2.new(1,-66,0,4),BackgroundTransparency=1,Text="",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=26,Parent=r})
 			local track=B("TextButton",{Size=UDim2.new(1,-20,0,14),Position=UDim2.fromOffset(10,26),BackgroundColor3=C.off,Text="",AutoButtonColor=false,ZIndex=26,Parent=r})
 			R(track,5)
 			local fill=B("Frame",{Size=UDim2.fromScale(0,1),BackgroundColor3=C.accent,BorderSizePixel=0,ZIndex=27,Parent=track})
@@ -6209,7 +6210,7 @@ setGlow(st.glow)
 			local r1=B("TextButton",{Size=UDim2.new(1,0,0,28),BackgroundColor3=C.row,BorderSizePixel=0,Text="",AutoButtonColor=false,LayoutOrder=4,ZIndex=28,Parent=pgB})
 			R(r1,8) SK(r1,C.off,0.4)
 			B("TextLabel",{Size=UDim2.new(1,-104,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text="修改残影动画",Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=29,Parent=r1})
-			local v1=B("TextLabel",{Size=UDim2.new(0,96,1,0),Position=UDim2.new(1,-102,0,0),BackgroundTransparency=1,Text=st.anim or "消散",Font=Enum.Font.GothamBold,TextSize=9,TextColor3=C.accent,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=29,Parent=r1})
+			local v1=B("TextLabel",{Size=UDim2.new(0,96,1,0),Position=UDim2.new(1,-102,0,0),BackgroundTransparency=1,Text=st.anim or "消散",Font=Enum.Font.GothamBold,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=29,Parent=r1})
 			r1.MouseButton1Click:Connect(function()
 				if _G.wxOpenP then _G.wxOpenP({"消散","闪烁"},v1.Text,function(x) v1.Text=x setAnim(x) end) end
 			end)
@@ -6218,7 +6219,7 @@ setGlow(st.glow)
 			local r2=B("TextButton",{Size=UDim2.new(1,0,0,28),BackgroundColor3=C.row,BorderSizePixel=0,Text="",AutoButtonColor=false,LayoutOrder=6,ZIndex=28,Parent=pgB})
 			R(r2,8) SK(r2,C.off,0.4)
 			B("TextLabel",{Size=UDim2.new(1,-104,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text="残影消失动画",Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=29,Parent=r2})
-			local v2=B("TextLabel",{Size=UDim2.new(0,96,1,0),Position=UDim2.new(1,-102,0,0),BackgroundTransparency=1,Text=st.vanish or "慢慢消失",Font=Enum.Font.GothamBold,TextSize=9,TextColor3=C.accent,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=29,Parent=r2})
+			local v2=B("TextLabel",{Size=UDim2.new(0,96,1,0),Position=UDim2.new(1,-102,0,0),BackgroundTransparency=1,Text=st.vanish or "慢慢消失",Font=Enum.Font.GothamBold,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=29,Parent=r2})
 			r2.MouseButton1Click:Connect(function()
 				if _G.wxOpenP then _G.wxOpenP({"慢慢消失","遁地","鬼魂飘升"},v2.Text,function(x) v2.Text=x st.vanish=x end) end
 			end)
@@ -6288,10 +6289,11 @@ do
 	S.TrailDur=tonumber(S.TrailDur) or 1.5
 	S.TrailShape=S.TrailShape or "长条形"
 
-	local ROW=Color3.fromRGB(243,237,227)
-	local OFF=Color3.fromRGB(212,204,191)
-	local ACC=Color3.fromRGB(190,74,64)
-	local TXT=Color3.fromRGB(40,40,40)
+	local PAL=_G.wxPal or {row=Color3.fromRGB(243,237,227),off=Color3.fromRGB(212,204,191),accent=Color3.fromRGB(190,74,64),txt=Color3.fromRGB(40,40,40),bg=Color3.fromRGB(238,233,223)}
+	local ROW=PAL.row
+	local OFF=PAL.off
+	local ACC=PAL.accent
+	local TXT=PAL.txt
 
 	local ord=900
 	local function nr()
@@ -6354,7 +6356,7 @@ local function col(t,tb)
 	shade.Size=UDim2.fromScale(1,1) shade.BackgroundTransparency=1 shade.Text="" shade.AutoButtonColor=false shade.ZIndex=1 shade.Parent=pickGui
 	local box=Instance.new("Frame")
 	box.Size=UDim2.fromOffset(150,190) box.Position=UDim2.fromScale(0.5,0.5) box.AnchorPoint=Vector2.new(0.5,0.5)
-	box.BackgroundColor3=Color3.fromRGB(238,233,223) box.BackgroundTransparency=1 box.BorderSizePixel=0 box.ZIndex=2 box.Parent=pickGui
+	box.BackgroundColor3=PAL.bg box.BackgroundTransparency=1 box.BorderSizePixel=0 box.ZIndex=2 box.Parent=pickGui
 	local bc=Instance.new("UICorner") bc.CornerRadius=UDim.new(0,10) bc.Parent=box
 	local bs=Instance.new("UIStroke") bs.Color=Color3.fromRGB(150,140,128) bs.Thickness=1 bs.Transparency=0.4 bs.Parent=box
 	local optsBtns={}
@@ -6373,12 +6375,12 @@ local function col(t,tb)
 			b.Size=UDim2.new(1,-12,0,40) b.Position=UDim2.fromOffset(6,(i-1)*44+6)
 			b.BackgroundColor3=Color3.fromRGB(243,237,227) b.Text=val
 			b.Font=Enum.Font.GothamMedium b.TextSize=11
-			b.TextColor3=(val==cur) and Color3.fromRGB(190,74,64) or Color3.fromRGB(40,40,40)
+			b.TextColor3=TXT
 			b.AutoButtonColor=false b.BackgroundTransparency=1 b.TextTransparency=1 b.ZIndex=3 b.Parent=box
 			local c=Instance.new("UICorner") c.CornerRadius=UDim.new(0,7) c.Parent=b
 			optsBtns[#optsBtns+1]=b
 			b.MouseButton1Click:Connect(function()
-				for _,o in ipairs(optsBtns) do o.TextColor3=(o==b) and Color3.fromRGB(190,74,64) or Color3.fromRGB(40,40,40) end
+				for _,o in ipairs(optsBtns) do o.TextColor3=TXT end
 				closeP()
 				cb(val)
 			end)
@@ -6401,7 +6403,7 @@ local function col(t,tb)
 		l.TextXAlignment=Enum.TextXAlignment.Left l.ZIndex=16 l.Parent=r
 		local v=Instance.new("TextLabel")
 				v.Size=UDim2.fromOffset(100,14) v.AnchorPoint=Vector2.new(1,0.5) v.Position=UDim2.new(1,-10,0.5,0) v.BackgroundTransparency=1
-		v.Text=tostring(cur) v.Font=Enum.Font.GothamMedium v.TextSize=9 v.TextColor3=ACC
+		v.Text=tostring(cur) v.Font=Enum.Font.GothamMedium v.TextSize=9 v.TextColor3=TXT
 		v.TextXAlignment=Enum.TextXAlignment.Right v.ZIndex=16 v.Parent=r
 		r.MouseButton1Click:Connect(function()
 			openP(opts,v.Text,function(x) v.Text=x cb(x) end)
@@ -6420,7 +6422,7 @@ local function col(t,tb)
 		l.TextXAlignment=Enum.TextXAlignment.Left l.ZIndex=16 l.Parent=r
 		local vv=Instance.new("TextLabel")
 		vv.Size=UDim2.fromOffset(58,16) vv.Position=UDim2.new(1,-66,0,4) vv.BackgroundTransparency=1
-		vv.Font=Enum.Font.GothamBold vv.TextSize=10 vv.TextColor3=ACC
+		vv.Font=Enum.Font.GothamBold vv.TextSize=10 vv.TextColor3=TXT
 		vv.TextXAlignment=Enum.TextXAlignment.Right vv.ZIndex=16 vv.Parent=r
 		local tk=Instance.new("TextButton")
 		tk.Size=UDim2.new(1,-20,0,14) tk.Position=UDim2.fromOffset(10,26) tk.BackgroundColor3=OFF
