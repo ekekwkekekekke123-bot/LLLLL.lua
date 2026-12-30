@@ -906,6 +906,14 @@ local function hookSilent()
 	silentOn=true
 	pcall(function()
 		local old
+		local SHOOTKW={"fire","shoot","attack","swing","slash","gun","weapon","bullet","hit","click","trigger","cast","punch","melee","strike","shot"}
+		local function isShootName(ob)
+			local ok,nm=pcall(function() return ob:GetFullName() end)
+			if not ok or type(nm)~="string" then return false end
+			nm=string.lower(nm)
+			for _,kw in ipairs(SHOOTKW) do if string.find(nm,kw,1,true) then return true end end
+			return false
+		end
 		old=hookmetamethod(game,"__namecall",function(self,...)
 			local m=getnamecallmethod()
 			if not S.AiOn then return old(self,...) end
@@ -932,6 +940,7 @@ local function hookSilent()
 				if (S.SilentMode=="Raycast" or S.SilentMode=="双通道") and m=="Raycast" then
 					local a={...} local n=#a local pi=nil
 					for i=1,n do if typeof(a[i])=="RaycastParams" then pi=i end end
+					if not (n>=2 and typeof(a[2])=="Vector3" and a[2].Magnitude>=30) then return old(self,...) end
 										if S.AiWall then
 						local rp=RaycastParams.new()
 						rp.FilterType=Enum.RaycastFilterType.Include
@@ -941,6 +950,7 @@ local function hookSilent()
 					if n>=2 and typeof(a[2])=="Vector3" then a[1]=cp a[2]=tg return old(self,table.unpack(a)) end
 				elseif (S.SilentMode=="FireServer" or S.SilentMode=="双通道") and m=="FireServer" then
 					local a={...} local n=#a
+					if not isShootName(self) then return old(self,...) end
 					if n>=2 and typeof(a[n-1])=="Vector3" and typeof(a[n])=="Vector3" then a[n-1]=cp a[n]=tg return old(self,table.unpack(a)) end
 				end
 			end
