@@ -2478,8 +2478,8 @@ function wxXRLTick()
 			local y=((math.floor(i/2)%2)==1) and sz.Y or -sz.Y
 			local z=((math.floor(i/4)%2)==1) and sz.Z or -sz.Z
 			local w=cf:PointToWorldSpace(Vector3.new(x,y,z))
-			local sxp,syp,szp=cam:WorldToViewportPoint(w)
-			pts[i]={x=sxp,y=syp,z=szp}
+			local sv=cam:WorldToViewportPoint(w)
+			pts[i]={x=sv.X,y=sv.Y,z=sv.Z}
 		end
 		for ei,e in ipairs(XRLEDGE) do
 			local f=a.frames[ei]
