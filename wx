@@ -219,7 +219,7 @@ S.SafeFlV  = S.SafeFlV  or 18                     -- 飞行水平伪装上限
 S.SafeFlVv = S.SafeFlVv or 12                     -- 飞行垂直伪装上限
 S.SafeJump = S.SafeJump or 24                     -- 跳跃初速上限
 S.LandInt  = S.LandInt  or 1.1                    -- 落地节拍间隔(秒)
-S.SpinOn=false S.SpinV=100 S.TwOn=false S.TpOn=false
+S.SpinOn=false S.SpinV=100 S.HideHead=false S.TpOn=false
 local RT={cm={}} local aimPart=nil local PC=nil local SS=game:GetService("SoundService") local NL={} local HL={} local dmgT=0
 pcall(function() PC=require(LP.PlayerScripts:WaitForChild("PlayerModule",3)):GetControls() end)
 local function chr() local ch=LP.Character if not ch then return end local h=ch:FindFirstChildOfClass("Humanoid") local r=ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Torso") if h and r then return ch,h,r end end
@@ -2359,22 +2359,23 @@ local function spinSet()
 		bav.AngularVelocity=Vector3.new(0,w,0)
 	end)
 end
-local function twSet()
-	if RT.twC then RT.twC:Disconnect() RT.twC=nil end
-	if RT.twN and RT.twBase then pcall(function() RT.twN.C0=RT.twBase end) end
+local function hideHeadSet()
+	if RT.hhC then RT.hhC:Disconnect() RT.hhC=nil end
+	if RT.hhN and RT.hhBase then pcall(function() RT.hhN.C0=RT.hhBase end) end
 	local ch=LP.Character
 	local neck=ch and ch:FindFirstChild("Neck",true)
-	if not S.TwOn or not neck then return end
-	RT.twN=neck RT.twBase=neck.C0 RT.twA=0
-	RT.twC=RS.Heartbeat:Connect(function(dt)
+	if not S.HideHead or not neck then return end
+	RT.hhN=neck RT.hhBase=neck.C0
+	local function apply()
 		local c=LP.Character
 		local n=c and c:FindFirstChild("Neck",true)
 		if not n then return end
-		if n~=RT.twN then RT.twN=n RT.twBase=n.C0 return end
-		RT.twA=RT.twA+dt
-		local f=(math.floor(RT.twA*12)%2==0) and 1 or -1
-		RT.twN.C0=RT.twBase*CFrame.Angles(math.rad(f*35),0,0)
-	end)
+		if n~=RT.hhN then RT.hhN=n RT.hhBase=n.C0 end
+		-- 直接改脖子关节：把头往下埋进胸口 + 低头
+		RT.hhN.C0=RT.hhBase*CFrame.new(0,-0.55,0)*CFrame.Angles(math.rad(75),0,0)
+	end
+	apply()
+	RT.hhC=RS.Heartbeat:Connect(apply)
 end
 local function tpSet()
 	if RT.tpC then RT.tpC:Disconnect() RT.tpC=nil end
@@ -2443,7 +2444,7 @@ function apK(k)
 	elseif k=="InvisOn" then invisSet(S.InvisOn)
 		elseif k=="FC" then fcSet()
 	elseif k=="SpinOn" or k=="SpinV" then spinSet()
-	elseif k=="TwOn" then twSet()
+	elseif k=="HideHead" then hideHeadSet()
 						elseif k=="TpOn" then tpSet() elseif k=="RevOn" then wxRev() elseif k=="AutoJp" then wxAutoJump() elseif k=="AimOn" then S.FovOn=S.AimOn or S.FovOn S.FovR=55 elseif k=="XrOn" or k=="XrV" then wxXRSet(S) elseif k=="FovVal" or k=="FovOn" then if wxApplyFov then wxApplyFov() end elseif k=="ZoomVal" or k=="ZoomOn" then if wxApplyZoom then wxApplyZoom() end elseif k=="PanelTheme" or k=="PanelAlpha" then if wxThemeApply then wxThemeApply() end end
 end
 function T(par,l,k,dv) TGS=TGS or {} local rw,pl,kn,set2=tg(par,l,dv,function(v) S[k]=v apK(k) end) TGS[k]=set2 end
@@ -2908,7 +2909,7 @@ hd(pgP,"其他") T(pgP,"隐身","InvisOn",false) bt(pgP,"加载爬墙工具",fun
 			if not chunk then error("加载失败: "..tostring(err)) end
 			chunk()
 		end)
-hd(pgP,"特殊") T(pgP,"自转","SpinOn",false) nb(pgP,"自转速度","SpinV",100,"10-200",10,200) T(pgP,"抽搐（不通用）","TwOn",false) T(pgP,"强制第三人称","TpOn",false) T(pgP,"反着来","RevOn",false)
+hd(pgP,"特殊") T(pgP,"自转","SpinOn",false) nb(pgP,"自转速度","SpinV",100,"10-200",10,200) T(pgP,"藏头","HideHead",false) T(pgP,"强制第三人称","TpOn",false) T(pgP,"反着来","RevOn",false)
 hd(pgP,"透视建筑") T(pgP,"X-Ray","XrOn",false) N(pgP,"建筑透明","XrV",0,100)
 local _revCon
 function wxRev()
@@ -4436,7 +4437,7 @@ local function wxCfgSave()
 		writefile("wx_cfg.json",game:GetService("HttpService"):JSONEncode(d))
 	end)
 end
-local wxCfgNoAuto={TxName=true,TpLoop=true,TxLoop=true,FlLoop=true,SpecOn=true,InvisOn=true,SpOn=true,JpOn=true,JpInf=true,FlOn=true,NcOn=true,GravOn=true,SpinOn=true,TwOn=true,TpOn=true,RevOn=true,SafeOn=true}   -- 所有会改角色物理的开关都不在启动时自动恢复
+local wxCfgNoAuto={TxName=true,TpLoop=true,TxLoop=true,FlLoop=true,SpecOn=true,InvisOn=true,SpOn=true,JpOn=true,JpInf=true,FlOn=true,NcOn=true,GravOn=true,SpinOn=true,HideHead=true,TpOn=true,RevOn=true,SafeOn=true}   -- 所有会改角色物理的开关都不在启动时自动恢复
 local function wxCfgLoad()
 	if not (isfile and readfile) then return end
 	pcall(function()
@@ -4451,7 +4452,7 @@ local function wxCfgLoad()
 			end
 		end
 
-		for _,k in ipairs({"SpOn","JpOn","JpInf","FlOn","NcOn","GravOn","SpinOn","TwOn","TpOn","RevOn"}) do
+		for _,k in ipairs({"SpOn","JpOn","JpInf","FlOn","NcOn","GravOn","SpinOn","HideHead","TpOn","RevOn"}) do
 			if S[k]==true then S[k]=false if apK then pcall(apK,k) end end
 		end
 
