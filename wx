@@ -2432,6 +2432,33 @@ end)
 --===== X-Ray 描边画线模式 =====
 XRLN={gui=nil,list=nil,act={},saved={},conn=nil}
 XRLEDGE={{0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7}}
+XRFACES=(function()
+	local F={}
+	for b=1,4 do
+		for v=0,1 do
+			local cs={}
+			for i=0,7 do
+				local bit=(math.floor(i/b)%2)==1
+				if (v==1 and bit) or (v==0 and not bit) then cs[#cs+1]=i end
+			end
+			local n=Vector3.new(0,0,0)
+			if b==1 then n=Vector3.new(v==1 and 1 or -1,0,0)
+			elseif b==2 then n=Vector3.new(0,v==1 and 1 or -1,0)
+			else n=Vector3.new(0,0,v==1 and 1 or -1) end
+			F[#F+1]={cs=cs,n=n}
+		end
+	end
+	return F
+end)()
+function wxXRIsActor(pp)
+	local a=pp
+	for i=1,6 do
+		if not a then return false end
+		if a:IsA("Model") and a:FindFirstChildOfClass("Humanoid") then return true end
+		a=a.Parent
+	end
+	return false
+end
 function wxXRLRestore()
 	for p,o in pairs(XRLN.saved) do
 		if p and p.Parent then pcall(function() p.Color=o[1] p.Material=o[2] end) end
@@ -2453,7 +2480,7 @@ function wxXRLTick()
 		local L={}
 		local pls=game:GetService("Players"):GetPlayers()
 		for _,pp in ipairs(workspace:GetDescendants()) do
-			if pp:IsA("BasePart") and not wxXRIsChar(pp,pls) then L[#L+1]=pp end
+			if pp:IsA("BasePart") and not wxXRIsChar(pp,pls) and not wxXRIsActor(pp) then L[#L+1]=pp end
 		end
 		XRLN.list=L
 	end
@@ -2481,10 +2508,33 @@ function wxXRLTick()
 			local sv=cam:WorldToViewportPoint(w)
 			pts[i]={x=sv.X,y=sv.Y,z=sv.Z}
 		end
+		local useE={}
+		for _,fc in ipairs(XRFACES) do
+			local ex,ey,ez=0,0,0
+			for _,ci in ipairs(fc.cs) do
+				ex=ex+(((ci%2)==1) and sz.X or -sz.X)
+				ey=ey+(((math.floor(ci/2)%2)==1) and sz.Y or -sz.Y)
+				ez=ez+(((math.floor(ci/4)%2)==1) and sz.Z or -sz.Z)
+			end
+			local wc=cf:PointToWorldSpace(Vector3.new(ex/4,ey/4,ez/4))
+			local wn=cf:VectorToWorldSpace(fc.n)
+			if (cam.CFrame.Position-wc):Dot(wn)>0 then
+				local cs=fc.cs
+				for i1=1,4 do
+					for i2=i1+1,4 do
+						local a1,b1=cs[i1],cs[i2]
+						local df=a1-b1
+						if df==1 or df==-1 or df==2 or df==-2 or df==4 or df==-4 then
+							useE[math.min(a1,b1)*8+math.max(a1,b1)]=true
+						end
+					end
+				end
+			end
+		end
 		for ei,e in ipairs(XRLEDGE) do
 			local f=a.frames[ei]
 			local A=pts[e[1]] local Bq=pts[e[2]]
-			local vis=A and Bq and A.z and Bq.z and A.z>0 and Bq.z>0
+			local vis=A and Bq and A.z and Bq.z and A.z>0 and Bq.z>0 and useE[e[1]*8+e[2]]
 			if vis then
 				local dx=Bq.x-A.x local dy=Bq.y-A.y
 				local len=math.sqrt(dx*dx+dy*dy)
@@ -2523,7 +2573,7 @@ function wxXRLineSet(st)
 	end
 	local pls=game:GetService("Players"):GetPlayers()
 	for _,pp in ipairs(workspace:GetDescendants()) do
-		if pp:IsA("BasePart") and not wxXRIsChar(pp,pls) and not XRLN.saved[pp] then
+		if pp:IsA("BasePart") and not wxXRIsChar(pp,pls) and not wxXRIsActor(pp) and not XRLN.saved[pp] then
 			XRLN.saved[pp]={pp.Color,pp.Material}
 			pcall(function() pp.Color=Color3.fromRGB(20,20,24) pp.Material=Enum.Material.SmoothPlastic end)
 		end
