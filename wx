@@ -1425,26 +1425,45 @@ wxBracket(0,0,7,7) wxBracket(1,0,PW-7,7) wxBracket(0,1,7,PH-7) wxBracket(1,1,PW-
 function wxThemeApply()
 	if not pn then return end
 	local TH={
-		["暖白"]={bg=Color3.fromRGB(238,233,223),row=Color3.fromRGB(246,241,232),off=Color3.fromRGB(212,204,191),accent=Color3.fromRGB(190,74,64),txt=Color3.fromRGB(38,38,38),dim=Color3.fromRGB(108,103,95),g1=Color3.fromRGB(248,244,236),g2=Color3.fromRGB(229,222,210)},
-		["黑底"]={bg=Color3.fromRGB(6,6,8),row=Color3.fromRGB(22,22,26),off=Color3.fromRGB(62,62,68),accent=Color3.fromRGB(255,255,255),txt=Color3.fromRGB(240,240,240),dim=Color3.fromRGB(150,150,155),g1=Color3.fromRGB(16,16,18),g2=Color3.fromRGB(6,6,8)},
-		["透明"]={bg=Color3.fromRGB(6,6,8),row=Color3.fromRGB(22,22,26),off=Color3.fromRGB(62,62,68),accent=Color3.fromRGB(255,255,255),txt=Color3.fromRGB(240,240,240),dim=Color3.fromRGB(150,150,155),g1=Color3.fromRGB(16,16,18),g2=Color3.fromRGB(6,6,8)}
+		["暖白"]={bg=Color3.fromRGB(238,233,223),row=Color3.fromRGB(246,241,232),off=Color3.fromRGB(212,204,191),accent=Color3.fromRGB(190,74,64),txt=Color3.fromRGB(38,38,38),dim=Color3.fromRGB(96,92,86),g1=Color3.fromRGB(248,244,236),g2=Color3.fromRGB(229,222,210)},
+		["黑底"]={bg=Color3.fromRGB(6,6,8),row=Color3.fromRGB(22,22,26),off=Color3.fromRGB(62,62,68),accent=Color3.fromRGB(255,255,255),txt=Color3.fromRGB(245,245,245),dim=Color3.fromRGB(182,182,188),g1=Color3.fromRGB(16,16,18),g2=Color3.fromRGB(6,6,8)},
+		["透明"]={bg=Color3.fromRGB(6,6,8),row=Color3.fromRGB(22,22,26),off=Color3.fromRGB(62,62,68),accent=Color3.fromRGB(255,255,255),txt=Color3.fromRGB(245,245,245),dim=Color3.fromRGB(182,182,188),g1=Color3.fromRGB(16,16,18),g2=Color3.fromRGB(6,6,8)}
 	}
 	local th=S.PanelTheme or "暖白"
-	local old=TH[_G.WXTHEME or "黑底"] or TH["黑底"]
 	local new=TH[th] or TH["暖白"]
 	local function key(c) return math.floor(c.R*255+.5).."_"..math.floor(c.G*255+.5).."_"..math.floor(c.B*255+.5) end
+	-- 任何主题的调色板颜色 -> 当前主题同名颜色（不受“切换前是什么主题”影响）
 	local map={}
-	for k in pairs(new) do map[key(old[k])]=new[k] end
-	local function conv(c)
-		local m=map[key(c)]
-		return m or c
+	for _,t in pairs(TH) do
+		for k in pairs(new) do if t[k] then map[key(t[k])]=new[k] end end
 	end
-	for _,d in ipairs(pn:GetDescendants()) do
-		pcall(function()
-			if d:IsA("GuiObject") and d.BackgroundTransparency<=0.8 then d.BackgroundColor3=conv(d.BackgroundColor3) end
-			if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then d.TextColor3=conv(d.TextColor3) end
-			if d:IsA("UIStroke") then d.Color=conv(d.Color) end
-		end)
+	local function conv(c) return map[key(c)] or c end
+	local roots={pn}
+	pcall(function()
+		for _,g in ipairs(safeParent():GetChildren()) do
+			if g~=pn and g:IsA("ScreenGui") and g.Name:sub(1,8)=="wx_Menu_" then roots[#roots+1]=g end
+		end
+	end)
+	for _,root in ipairs(roots) do
+		for _,d in ipairs(root:GetDescendants()) do
+			pcall(function()
+				if d:IsA("GuiObject") and d.BackgroundTransparency<=0.8 then d.BackgroundColor3=conv(d.BackgroundColor3) end
+				if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then d.TextColor3=conv(d.TextColor3) end
+				if d:IsA("UIStroke") then d.Color=conv(d.Color) end
+			end)
+		end
+	end
+	-- 液态玻璃的渐变随主题走（原来永远偏白，切到黑底也像暖白玻璃）
+	local LQ=_G.WXLIQ
+	if LQ then
+		for _,e in ipairs(LQ) do
+			pcall(function()
+				if e.g then
+					if th=="暖白" then e.g.Color=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(170,170,178))
+					else e.g.Color=ColorSequence.new(Color3.fromRGB(150,150,160),Color3.fromRGB(52,52,60)) end
+				end
+			end)
+		end
 	end
 	C.bg=new.bg C.row=new.row C.off=new.off C.accent=new.accent C.txt=new.txt C.dim=new.dim
 	pn.BackgroundColor3=new.bg
@@ -1782,7 +1801,7 @@ xb.MouseButton1Click:Connect(function()
 end)
 local ord=0 local function nxt() ord=ord+1 return ord end
 local function wxDesc(par,txt) B("TextLabel",{Size=UDim2.new(1,0,0,16),BackgroundTransparency=1,Text=txt,Font=Enum.Font.Gotham,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,TextWrapped=true,LayoutOrder=nxt(),ZIndex=16,Parent=par}) end
-local function hd(par,t) B("TextLabel",{Size=UDim2.new(1,0,0,14),BackgroundTransparency=1,Text=t,Font=Enum.Font.GothamBold,TextSize=9,TextColor3=C.dim,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=nxt(),ZIndex=16,Parent=par}) end
+local function hd(par,t) B("TextLabel",{Size=UDim2.new(1,0,0,14),BackgroundTransparency=1,Text=t,Font=Enum.Font.GothamBold,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=nxt(),ZIndex=16,Parent=par}) end
 local function tg(par,t,dv,cb)
 	local st=dv
 	local rw=B("TextButton",{Size=UDim2.new(1,0,0,28),BackgroundColor3=C.row,BackgroundTransparency=0.35,Text="",AutoButtonColor=false,LayoutOrder=nxt(),ZIndex=15,Parent=par})
@@ -4394,6 +4413,7 @@ local function wxCfgLoad()
 			if S[k]~=nil and type(S[k])~=table and not wxCfgNoAuto[k] then
 				S[k]=v
 				if TGS and TGS[k] then pcall(TGS[k],v) end
+				if k=="PanelTheme" and wxThemeApply then pcall(wxThemeApply) end
 				if apK then pcall(apK,k) end
 			end
 		end
@@ -6764,3 +6784,4 @@ end)()
 --====== 隐身驱动结束 ======
 -- [boot-clean] 新启动动画自带清理（出错/跳过/点访问都会 kill 并恢复面板），
 -- 不再 3 秒强拆 LLLBoot——否则会在标题画面等待点击时把动画拆掉、面板也恢复不了。
+pcall(function() if wxThemeApply then wxThemeApply() end end)
