@@ -179,7 +179,7 @@ function wxDuang(o,k)
 	e.v=e.v-(k or 1)
 	if e.v<-3 then e.v=-3 end
 end
-local S={SpOn=false,SpV=50,JpOn=false,JpInf=false,JpH=50,FlOn=false,FlV=35,FlMd="物理",NcOn=false,ESMax=5000,TrPos="顶部",AiOn=false,AiTeam=false,AiVis=false,AiWall=false,AiMiss=false,AiAcc=100,AiType="玩家",AiPart="Head",AiPrio="准星最近",AiMax=500,SilentMode="Raycast",AiSilent=true,FovOn=true,FovR=55,FovFixed=true,ShowT=true,TgtC={Col=Color3.fromRGB(60,90,255),Rain=false},RainOn=false,RainSpd=1,InfoStyle="独立面板",ShowName=true,ShowHp=true,ShowDist=true,ShowType=true,AiHl=false,ArR=55,BoxMd="2D",HlC={Col=W,Rain=false},HlRain=false,DmgOn=false,HitSnd="关闭",TLine=false,TrC={Col=YEL,Rain=false},Lock="无",NameHunt=false,NameInput="",SecOn=false,AutoOn=false,IRange=false,IVal=20,NpcOn=false,NpcHl=false,NpcBx=false,NpcNm=false,NpcHp=false,NpcDs=false,NV=false,LPlOn=false,NoFog=false,NoShake=false,FC=false,FCSpd=10,ESPInt=false,GravOn=false,GravV=196.2,InvisOn=false}
+local S={SpOn=false,SpV=50,JpOn=false,JpInf=false,JpH=50,FlOn=false,FlV=35,FlMd="物理",NcOn=false,ESMax=5000,TrPos="顶部",AiOn=false,AiTeam=false,AiVis=false,AiWall=false,AiMiss=false,AiAcc=100,AiType="玩家",AiPart="Head",AiPrio="准星最近",AiMax=500,SilentMode="Raycast",AiSilent=true,FovOn=true,FovR=55,StrongLock=false,FovFixed=true,ShowT=true,TgtC={Col=Color3.fromRGB(60,90,255),Rain=false},RainOn=false,RainSpd=1,InfoStyle="独立面板",ShowName=true,ShowHp=true,ShowDist=true,ShowType=true,AiHl=false,ArR=55,BoxMd="2D",HlC={Col=W,Rain=false},HlRain=false,DmgOn=false,HitSnd="关闭",TLine=false,TrC={Col=YEL,Rain=false},Lock="无",NameHunt=false,NameInput="",SecOn=false,AutoOn=false,IRange=false,IVal=20,NpcOn=false,NpcHl=false,NpcBx=false,NpcNm=false,NpcHp=false,NpcDs=false,NV=false,LPlOn=false,NoFog=false,NoShake=false,FC=false,FCSpd=10,ESPInt=false,GravOn=false,GravV=196.2,InvisOn=false}
  _G.wxS=S  
 S.InfoOn=true
 --==== 启动自净：清掉上一次注入残留的力/速度/克隆 ====
@@ -1153,27 +1153,23 @@ pcall(function()
 end)
 local LGT=game:GetService("Lighting")
 local function nvSet()
-	local ccw=LGT:FindFirstChild("wx_nvcc")
 	if S.NV or S.NVX then
 		if RT.nv0==nil then RT.nv0={LGT.Brightness,LGT.Ambient,LGT.OutdoorAmbient} end
-		if not ccw then ccw=Instance.new("ColorCorrectionEffect") ccw.Name="wx_nvcc" ccw.Parent=LGT end
-		ccw.Enabled=true
+		local oldcc=LGT:FindFirstChild("wx_nvcc")
+		if oldcc then oldcc:Destroy() end
 		if S.NVX then
-			LGT.Brightness=18
-			LGT.Ambient=Color3.fromRGB(235,235,235)
-			LGT.OutdoorAmbient=Color3.fromRGB(235,235,235)
-			ccw.Brightness=0.5 ccw.Contrast=0.2 ccw.Saturation=0.15
-		else
 			LGT.Brightness=12
-			LGT.Ambient=Color3.fromRGB(215,215,215)
-			LGT.OutdoorAmbient=Color3.fromRGB(215,215,215)
-			ccw.Brightness=0.25 ccw.Contrast=0.12 ccw.Saturation=0.05
+			LGT.Ambient=Color3.fromRGB(255,255,255)
+			LGT.OutdoorAmbient=Color3.fromRGB(255,255,255)
+		else
+			LGT.Brightness=3
+			LGT.Ambient=Color3.fromRGB(190,190,190)
+			LGT.OutdoorAmbient=Color3.fromRGB(190,190,190)
 		end
 	elseif RT.nv0 then
 		LGT.Brightness=RT.nv0[1]
 		LGT.Ambient=RT.nv0[2]
 		LGT.OutdoorAmbient=RT.nv0[3]
-		if ccw then ccw.Enabled=false end
 		RT.nv0=nil
 	end
 end
@@ -4461,6 +4457,7 @@ end)
 hd(pgM,"自瞄")
 T(pgM,"自瞄总开关","AimOn",false)
 nb(pgM,"FOV半径","AimFov",55,"0-250",0,250)
+T(pgM,"强锁","StrongLock",false)
 S.AimPart=S.AimPart or "Head"
 S.fcProxy={Col=Color3.new(1,1,1)}
 local fcRow=B("TextButton",{Size=UDim2.new(1,0,0,26),BackgroundColor3=C.row,Text="",AutoButtonColor=false,Active=true,ZIndex=200,BackgroundTransparency=0.35,Parent=pgM})
@@ -4592,7 +4589,7 @@ RS:BindToRenderStep("wxAim",9999,function()
 		if not (cam and mh) then return end
 		local fr=math.clamp(tonumber(S.AimFov) or 55,0,250)
 								S.afovStroke.Color=S.fcProxy.Col
-		S.afov.Visible=true
+		S.afov.Visible=not S.StrongLock
 		S.afov.Size=UDim2.fromOffset(fr*2,fr*2)
 		local vp=cam.ViewportSize
 		local cx,cy=vp.X/2,vp.Y/2
@@ -4607,10 +4604,10 @@ RS:BindToRenderStep("wxAim",9999,function()
 					local hu=c and c:FindFirstChildOfClass("Humanoid")
 					if hr and hu and hu.Health>0 and wxAimPass(p.Name) and (not S.AiNoInv or not wxInvuln(c,p)) then
 						local s,on=cam:WorldToViewportPoint(hr.Position)
-						if on then
+						if on or S.StrongLock then
 							local d=math.sqrt((s.X-cx)^2+(s.Y-cy)^2)
 							if d<bd then
-								if (not S.AimChkW) or S.wallClear(cam,hr,c) then best=c bd=d end
+								if S.StrongLock or (not S.AimChkW) or S.wallClear(cam,hr,c) then best=c bd=d end
 							end
 						end
 					end
@@ -4624,10 +4621,10 @@ RS:BindToRenderStep("wxAim",9999,function()
 					local hr=m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
 					if hu and hu.Health>0 and hr then
 						local s,on=cam:WorldToViewportPoint(hr.Position)
-						if on then
+						if on or S.StrongLock then
 							local d=math.sqrt((s.X-cx)^2+(s.Y-cy)^2)
 							if d<bd then
-								if (not S.AimChkW) or S.wallClear(cam,hr,m) then best=m bd=d end
+								if S.StrongLock or (not S.AimChkW) or S.wallClear(cam,hr,m) then best=m bd=d end
 							end
 						end
 					end
@@ -4645,7 +4642,7 @@ RS:BindToRenderStep("wxAim",9999,function()
 					if flat.Magnitude>1 then pos=pos+flat.Unit*((pv/100)*6) end
 				end
 												local want=CFrame.new(cam.CFrame.Position,pos)
-				if S.SoftAim then
+				if S.SoftAim and not S.StrongLock then
 					local k=math.clamp((tonumber(S.SoftV) or 16)/100,0.02,0.95)
 					cam.CFrame=cam.CFrame:Lerp(want,k)
 				else
