@@ -1588,10 +1588,10 @@ local function sideBtn(t,i)
 	B("TextLabel",{Name="wxTxt",Size=UDim2.new(1,-10,1,0),Position=UDim2.fromOffset(12,0),BackgroundTransparency=1,Text=t,Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Center,ZIndex=17,Parent=b})
 	return b
 end
-local sb={} for i,nm in ipairs({"玩家功能","透视功能","自瞄","子弹追踪","互动功能","NPC","画面功能","界面功能","危险","配置","服务器","范围修改","传送/甩飞","美化"}) do sb[i]=sideBtn(nm,i) end
+local sb={} for i,nm in ipairs({"玩家功能","透视功能","自瞄","子弹追踪","互动功能","NPC","画面功能","界面功能","危险","配置","服务器","范围修改","传送/甩飞","动画","美化"}) do sb[i]=sideBtn(nm,i) end
 local function spage(v) local f=B("ScrollingFrame",{Size=UDim2.new(1,-80,1,-37),Position=UDim2.fromOffset(76,35),BackgroundTransparency=1,BorderSizePixel=0,ScrollBarThickness=2,ScrollBarImageColor3=C.off,AutomaticCanvasSize=Enum.AutomaticSize.Y,ScrollingDirection=Enum.ScrollingDirection.Y,Visible=v,ZIndex=14,Parent=pn}) B("UIListLayout",{Padding=UDim.new(0,4),SortOrder=Enum.SortOrder.LayoutOrder,Parent=f}) B("UIPadding",{PaddingBottom=UDim.new(0,8),PaddingRight=UDim.new(0,4),Parent=f}) return f end
-local pgP=spage(true) local pgE=spage(false) local pgM=spage(false) local pgA=spage(false) local pgI=spage(false) local pgN=spage(false) local pgV=spage(false) pgD2=spage(false) local pgW=spage(false) local pgS=spage(false) pgSv=spage(false) pgR=spage(false) pgT=spage(false) local pgB=spage(false)
-                        local tabs={sb[1],sb[2],sb[3],sb[4],sb[5],sb[6],sb[7],sb[8],sb[9],sb[10],sb[11],sb[12],sb[13],sb[14]} local pages={pgP,pgE,pgM,pgA,pgI,pgN,pgV,pgD2,pgW,pgS,pgSv,pgR,pgT,pgB}
+local pgP=spage(true) local pgE=spage(false) local pgM=spage(false) local pgA=spage(false) local pgI=spage(false) local pgN=spage(false) local pgV=spage(false) pgD2=spage(false) local pgW=spage(false) local pgS=spage(false) pgSv=spage(false) pgR=spage(false) pgT=spage(false) local pgB=spage(false) pgAn=spage(false)
+                        local tabs={sb[1],sb[2],sb[3],sb[4],sb[5],sb[6],sb[7],sb[8],sb[9],sb[10],sb[11],sb[12],sb[13],sb[14],sb[15]} local pages={pgP,pgE,pgM,pgA,pgI,pgN,pgV,pgD2,pgW,pgS,pgSv,pgR,pgT,pgAn,pgB}
 wxBeam=B("Frame",{Position=UDim2.fromOffset(426,35),Size=UDim2.new(0,96,1,-37),BackgroundColor3=W,BackgroundTransparency=1,Visible=false,ZIndex=30,Parent=pn})
 _G.wxBeamG=Instance.new("UIGradient")
 _G.wxBeamG.Transparency=NumberSequence.new{NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(.25,.35),NumberSequenceKeypoint.new(1,1)}
@@ -6798,4 +6798,47 @@ end)()
 --====== 隐身驱动结束 ======
 -- [boot-clean] 新启动动画自带清理（出错/跳过/点访问都会 kill 并恢复面板），
 -- 不再 3 秒强拆 LLLBoot——否则会在标题画面等待点击时把动画拆掉、面板也恢复不了。
+
+--===== 动画（动作表情）页 =====
+local wxAnimTrack=nil
+function wxStopAnim()
+	if wxAnimTrack then pcall(function() wxAnimTrack:Stop() end) end
+	wxAnimTrack=nil
+end
+function wxPlayEmote(name,id)
+	local ch=LP.Character
+	local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hum then if wxToast then wxToast("还没有角色") end return end
+	wxStopAnim()
+	local animator=hum:FindFirstChildOfClass("Animator")
+	if not animator then animator=Instance.new("Animator") animator.Parent=hum end
+	local a=Instance.new("Animation")
+	a.AnimationId="rbxassetid://"..tostring(id)
+	local ok,tr=pcall(function() return animator:LoadAnimation(a) end)
+	if ok and tr then
+		tr.Looped=false
+		tr:Play()
+		wxAnimTrack=tr
+	else
+		if wxToast then wxToast("这个动作播不了") end
+	end
+end
+pcall(function()
+	hd(pgAn,"动作表情")
+	bt(pgAn,"停止当前动作",function() wxStopAnim() end)
+	local list={
+		{"挥手",507770239},{"指向",507770453},{"大笑",507770818},{"欢呼",507770677},
+		{"鼓掌",5915693819},{"转圈",3334968680},{"蹦跳挥手",4940564896},{"可爱舞",15517864808},
+		{"节日舞",15679621440},{"甩手舞",10714340543},{"老派甩手",5917459365},{"害羞",3337978742},
+		{"冷笑屈膝",4555816777},{"摆烂",3338010159},{"耸肩",3334392772},{"装睡",4686925579},
+		{"摇头",4841401869},{"无视你",5230599789},{"经典舞1",507771019},{"经典舞2",507776043},
+		{"经典舞3",507777268},{"小碎步",507777826},{"队列舞",4049037604},{"快步摇摆",4349242221},
+		{"骷髅舞",15122972413},{"机械舞",99649534578309},{"老派摇摆",17748314784},{"棺材出场",126771729094882},
+		{"敬礼",3333474484},{"比个赞",4841397952}
+	}
+	for _,e in ipairs(list) do
+		bt(pgAn,e[1],function() wxPlayEmote(e[1],e[2]) end)
+	end
+	wxDesc(pgAn,"点一下播放，别人也看得到；换别的动作会直接切过去。")
+end)
 pcall(function() if wxThemeApply then wxThemeApply() end end)
