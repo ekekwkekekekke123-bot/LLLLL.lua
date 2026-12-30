@@ -745,12 +745,29 @@ S.aiPart=function(ch)
 	return ch:FindFirstChild("Head") or ch:FindFirstChild("HumanoidRootPart")
 end
 S.aimPartOf=function(ch) local a=S.AimPart if a=="Chest" then return ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Torso") or ch:FindFirstChild("Head") end if a=="Legs" then return ch:FindFirstChild("LowerTorso") or ch:FindFirstChild("Torso") or ch:FindFirstChild("Head") end return ch:FindFirstChild("Head") or ch:FindFirstChild("Torso") end
+function wxNpcCandidates()
+	local out={}
+	for _,c1 in ipairs(workspace:GetChildren()) do
+		if c1:IsA("Model") and c1:FindFirstChildOfClass("Humanoid") then out[#out+1]=c1
+		elseif c1:IsA("Folder") then
+			for _,c2 in ipairs(c1:GetChildren()) do
+				if c2:IsA("Model") and c2:FindFirstChildOfClass("Humanoid") then out[#out+1]=c2 end
+				if c2:IsA("Folder") then
+					for _,c3 in ipairs(c2:GetChildren()) do
+						if c3:IsA("Model") and c3:FindFirstChildOfClass("Humanoid") then out[#out+1]=c3 end
+					end
+				end
+			end
+		end
+	end
+	return out
+end
 local function pick(cam,cx,cy)
 	local best,bv=nil,nil
 	local hunt=(S.NameHunt and #NL>0)
 	local ts={}
 				if S.AiType=="玩家" or S.AiType=="全部" or S.AiType=="所有" then for _,p in ipairs(P:GetPlayers()) do if p~=LP then ts[#ts+1]={ch=p.Character,name=p.Name,team=p.Team,plr=p} end end end
-				if S.AiType=="NPC" or S.AiType=="全部" or S.AiType=="所有" then for _,m in ipairs(workspace:GetChildren()) do if m:IsA("Model") and m:FindFirstChildOfClass("Humanoid") and not P:GetPlayerFromCharacter(m) then ts[#ts+1]={ch=m,name=m.Name} end end end
+				if S.AiType=="NPC" or S.AiType=="全部" or S.AiType=="所有" then for _,m in ipairs(wxNpcCandidates()) do if not P:GetPlayerFromCharacter(m) then ts[#ts+1]={ch=m,name=m.Name} end end end
 	for _,t in ipairs(ts) do
 		local ch=t.ch
 		if ch then
@@ -1434,9 +1451,14 @@ function wxThemeApply()
 	local function key(c) return math.floor(c.R*255+.5).."_"..math.floor(c.G*255+.5).."_"..math.floor(c.B*255+.5) end
 	-- 任何主题的调色板颜色 -> 当前主题同名颜色（不受“切换前是什么主题”影响）
 	local map={}
-	for _,t in pairs(TH) do
-		for k in pairs(new) do if t[k] then map[key(t[k])]=new[k] end end
+	for _,k in ipairs({"bg","row","off","accent","txt","dim"}) do
+		for _,t in ipairs({TH["暖白"],TH["黑底"],TH["透明"]}) do
+			local tc=t[k]; if tc then map[key(tc)]=new[k] end
+		end
 	end
+	-- 旧默认色板（首屏建界面时 C 用的 240/150）也兼容
+	map[key(Color3.fromRGB(240,240,240))]=new.txt
+	map[key(Color3.fromRGB(150,150,155))]=new.dim
 	local function conv(c) return map[key(c)] or c end
 	local roots={pn}
 	pcall(function()
@@ -4644,10 +4666,10 @@ RS:BindToRenderStep("wxAim",9999,function()
 			end
 		end
 		if wantNpc then
-			for _,m in ipairs(workspace:GetChildren()) do
-				if m:IsA("Model") and not P:GetPlayerFromCharacter(m) then
+			for _,m in ipairs(wxNpcCandidates()) do
+				if m and not P:GetPlayerFromCharacter(m) then
 					local hu=m:FindFirstChildOfClass("Humanoid")
-					local hr=m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+					local hr=m:FindFirstChild("HumanoidRootPart") or m:FindFirstChild("Torso") or m:FindFirstChild("UpperTorso") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart")
 					if hu and hu.Health>0 and hr then
 						if S.StrongLock then
 							local wd=(hr.Position-mh.Position).Magnitude
@@ -5613,6 +5635,7 @@ local pgB=_G.wxB
 		local function rowT(txt,ord)
 			local r=B("TextButton",{Size=UDim2.new(1,0,0,28),BackgroundColor3=C.row,BorderSizePixel=0,Text="",AutoButtonColor=false,LayoutOrder=ord,ZIndex=25,Parent=pgB})
 			R(r,8) SK(r,C.off,0.4)
+			wxGlass(r,0,false)
 			B("TextLabel",{Size=UDim2.new(1,-56,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text=txt,Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=26,Parent=r})
 			local tk=B("Frame",{Size=UDim2.fromOffset(28,16),Position=UDim2.new(1,-38,0.5,-8),BackgroundColor3=C.off,BorderSizePixel=0,ZIndex=26,Parent=r})
 			R(tk,8) SK(tk,C.off,0.5)
@@ -5623,6 +5646,7 @@ local pgB=_G.wxB
 		local function rowC(txt,ord,col)
 			local r=B("TextButton",{Size=UDim2.new(1,0,0,28),BackgroundColor3=C.row,BorderSizePixel=0,Text="",AutoButtonColor=false,LayoutOrder=ord,ZIndex=25,Parent=pgB})
 			R(r,8) SK(r,C.off,0.4)
+			wxGlass(r,0,false)
 			B("TextLabel",{Size=UDim2.new(1,-44,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text=txt,Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=26,Parent=r})
 			local blk=B("Frame",{Size=UDim2.fromOffset(24,14),Position=UDim2.new(1,-32,0.5,-7),BackgroundColor3=col,BorderSizePixel=0,ZIndex=26,Parent=r})
 			R(blk,4) SK(blk,Color3.fromRGB(150,140,128),0.3)
@@ -5633,6 +5657,7 @@ local pgB=_G.wxB
 		local function rowSlider(txt,ord,mn,mx,def,cb)
 			local r=B("Frame",{Size=UDim2.new(1,0,0,50),BackgroundColor3=C.row,BorderSizePixel=0,LayoutOrder=ord,ZIndex=25,Parent=pgB})
 			R(r,8) SK(r,C.off,0.4)
+			wxGlass(r,0,false)
 			B("TextLabel",{Size=UDim2.new(1,-86,0,16),Position=UDim2.fromOffset(10,4),BackgroundTransparency=1,Text=txt,Font=Enum.Font.GothamMedium,TextSize=10,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=26,Parent=r})
 			local val=B("TextLabel",{Size=UDim2.fromOffset(58,16),Position=UDim2.new(1,-66,0,4),BackgroundTransparency=1,Text="",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=26,Parent=r})
 			local track=B("TextButton",{Size=UDim2.new(1,-20,0,14),Position=UDim2.fromOffset(10,26),BackgroundColor3=C.off,Text="",AutoButtonColor=false,ZIndex=26,Parent=r})
@@ -6240,6 +6265,7 @@ setGlow(st.glow)
 		do
 			local r1=B("TextButton",{Size=UDim2.new(1,0,0,28),BackgroundColor3=C.row,BorderSizePixel=0,Text="",AutoButtonColor=false,LayoutOrder=4,ZIndex=28,Parent=pgB})
 			R(r1,8) SK(r1,C.off,0.4)
+			wxGlass(r1,0,false)
 			B("TextLabel",{Size=UDim2.new(1,-104,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text="修改残影动画",Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=29,Parent=r1})
 			local v1=B("TextLabel",{Size=UDim2.new(0,96,1,0),Position=UDim2.new(1,-102,0,0),BackgroundTransparency=1,Text=st.anim or "消散",Font=Enum.Font.GothamBold,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=29,Parent=r1})
 			r1.MouseButton1Click:Connect(function()
@@ -6249,6 +6275,7 @@ setGlow(st.glow)
 		do
 			local r2=B("TextButton",{Size=UDim2.new(1,0,0,28),BackgroundColor3=C.row,BorderSizePixel=0,Text="",AutoButtonColor=false,LayoutOrder=6,ZIndex=28,Parent=pgB})
 			R(r2,8) SK(r2,C.off,0.4)
+			wxGlass(r2,0,false)
 			B("TextLabel",{Size=UDim2.new(1,-104,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text="残影消失动画",Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=29,Parent=r2})
 			local v2=B("TextLabel",{Size=UDim2.new(0,96,1,0),Position=UDim2.new(1,-102,0,0),BackgroundTransparency=1,Text=st.vanish or "慢慢消失",Font=Enum.Font.GothamBold,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=29,Parent=r2})
 			r2.MouseButton1Click:Connect(function()
@@ -6334,6 +6361,7 @@ do
 		r.AutoButtonColor=false r.LayoutOrder=ord r.ZIndex=15 r.Parent=pgB
 		local a=Instance.new("UICorner") a.CornerRadius=UDim.new(0,8) a.Parent=r
 		local b=Instance.new("UIStroke") b.Color=OFF b.Thickness=1 b.Transparency=0.4 b.Parent=r
+		wxGlass(r,0,false)
 		return r
 	end
 	local function lbl(r,t,cut)
@@ -6447,6 +6475,7 @@ local function col(t,tb)
 		ord=ord+1 r.LayoutOrder=ord r.ZIndex=15 r.Parent=pgB
 		local a=Instance.new("UICorner") a.CornerRadius=UDim.new(0,8) a.Parent=r
 		local b=Instance.new("UIStroke") b.Color=OFF b.Thickness=1 b.Transparency=0.4 b.Parent=r
+		wxGlass(r,0,false)
 		local l=Instance.new("TextLabel")
 		l.Size=UDim2.new(1,-86,0,16) l.Position=UDim2.fromOffset(10,4) l.BackgroundTransparency=1
 		l.Text=t l.Font=Enum.Font.GothamMedium l.TextSize=10 l.TextColor3=TXT
