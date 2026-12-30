@@ -212,6 +212,9 @@ do
 	end)
 end
 S.XrV=55
+S.XrMode=S.XrMode or "透明"
+S.XrRange=tonumber(S.XrRange) or 35
+S.XrColor=S.XrColor or {Col=Color3.fromRGB(255,255,255)}
 -- [反检测伪装层参数]
 S.SafeOn   = false   -- 伪装总开关（关闭）
 S.SafeSpd  = S.SafeSpd  or 20                     -- 移动伪装速度上限
@@ -2419,12 +2422,137 @@ local function xrSet()
 	end
 end
 workspace.DescendantAdded:Connect(function(p)
-	if not S.XrOn then return end
+	if not S.XrOn or S.XrMode=="描边画线" then return end
 	if p:IsA("BasePart") and not xrIsChar(p) and not XR[p] then
 		XR[p]={t=p.Transparency}
 		p.Transparency=math.clamp(tonumber(S.XrV) or 55,0,100)/100
 	end
 end)
+
+--===== X-Ray 描边画线模式 =====
+local XRLN={gui=nil,list=nil,act={},saved={},conn=nil}
+local XRLEDGE={{0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7}}
+local function wxXRLRestore()
+	for p,o in pairs(XRLN.saved) do
+		if p and p.Parent then pcall(function() p.Color=o[1] p.Material=o[2] end) end
+	end
+	XRLN.saved={}
+end
+local function wxXRLKill(a)
+	if a and a.frames then for _,f in ipairs(a.frames) do pcall(function() f:Destroy() end) end a.frames=nil end
+end
+local function wxXRLTick()
+	if not (S.XrOn and S.XrMode=="描边画线") then return end
+	local cam=workspace.CurrentCamera
+	if not cam then return end
+	local now=os.clock()
+	local rng=math.clamp(tonumber(S.XrRange) or 35,15,120)
+	local col=(S.XrColor and S.XrColor.Col) or Color3.new(1,1,1)
+	local cp=cam.CFrame.Position
+	if not XRLN.list then
+		local L={}
+		local pls=game:GetService("Players"):GetPlayers()
+		for _,pp in ipairs(workspace:GetDescendants()) do
+			if pp:IsA("BasePart") and not wxXRIsChar(pp,pls) then L[#L+1]=pp end
+		end
+		XRLN.list=L
+	end
+	local seen={}
+	for _,pp in ipairs(XRLN.list) do
+		if pp.Parent and (pp.Position-cp).Magnitude<=rng then seen[pp]=true end
+	end
+	for pp in pairs(seen) do
+		local a=XRLN.act[pp]
+		if not a then
+			a={t0=now,frames={}}
+			for i=1,12 do
+				a.frames[i]=B("Frame",{BorderSizePixel=0,BackgroundColor3=col,BackgroundTransparency=1,Size=UDim2.fromOffset(0,1),AnchorPoint=Vector2.new(0,0.5),Position=UDim2.fromOffset(0,0),ZIndex=3,Parent=XRLN.gui})
+			end
+			XRLN.act[pp]=a
+		end
+		local sz=pp.Size*0.5
+		local cf=pp.CFrame
+		local pts={}
+		for i=0,7 do
+			local x=((i%2)==1) and sz.X or -sz.X
+			local y=((math.floor(i/2)%2)==1) and sz.Y or -sz.Y
+			local z=((math.floor(i/4)%2)==1) and sz.Z or -sz.Z
+			local w=cf:PointToWorldSpace(Vector3.new(x,y,z))
+			local sxp,syp,szp=cam:WorldToViewportPoint(w)
+			pts[i]={x=sxp,y=syp,z=szp}
+		end
+		for ei,e in ipairs(XRLEDGE) do
+			local f=a.frames[ei]
+			local A=pts[e[1]] local Bq=pts[e[2]]
+			local vis=A and Bq and A.z and Bq.z and A.z>0 and Bq.z>0
+			if vis then
+				local dx=Bq.x-A.x local dy=Bq.y-A.y
+				local len=math.sqrt(dx*dx+dy*dy)
+				local pe=math.clamp((now-a.t0-(ei-1)*0.008)/0.12,0,1)
+				if len>=0.5 and pe>0 then
+					f.Position=UDim2.fromOffset(A.x,A.y)
+					f.Size=UDim2.fromOffset(len*pe,1)
+					f.Rotation=math.deg(math.atan2(dy,dx))
+					f.BackgroundColor3=col
+					f.BackgroundTransparency=1-pe
+				else
+					f.BackgroundTransparency=1
+				end
+			else
+				f.BackgroundTransparency=1
+			end
+		end
+		a.gone=nil
+	end
+	for pp,a in pairs(XRLN.act) do
+		if not seen[pp] then
+			if not a.gone then a.gone=now end
+			local al=1-(now-a.gone)/0.4
+			if al<=0 then
+				wxXRLKill(a) XRLN.act[pp]=nil
+			else
+				for _,f in ipairs(a.frames) do pcall(function() f.BackgroundTransparency=1-al end) end
+			end
+		end
+	end
+end
+function wxXRLineSet(st)
+	if not (st and st.XrOn and st.XrMode=="描边画线") then wxXRLineStop() return end
+	if not XRLN.gui then
+		XRLN.gui=B("ScreenGui",{Name="wx_xrline",IgnoreGuiInset=true,ResetOnSpawn=false,DisplayOrder=4,Parent=safeParent()})
+	end
+	local pls=game:GetService("Players"):GetPlayers()
+	for _,pp in ipairs(workspace:GetDescendants()) do
+		if pp:IsA("BasePart") and not wxXRIsChar(pp,pls) and not XRLN.saved[pp] then
+			XRLN.saved[pp]={pp.Color,pp.Material}
+			pcall(function() pp.Color=Color3.fromRGB(20,20,24) pp.Material=Enum.Material.SmoothPlastic end)
+		end
+	end
+	XRLN.list=nil
+	if not XRLN.conn then XRLN.conn=RS.RenderStepped:Connect(wxXRLTick) end
+end
+function wxXRLineStop()
+	if XRLN.conn then XRLN.conn:Disconnect() XRLN.conn=nil end
+	for k,a in pairs(XRLN.act) do pcall(function() wxXRLKill(a) end) end
+	XRLN.act={}
+	wxXRLRestore()
+	if XRLN.gui then pcall(function() XRLN.gui:Destroy() end) XRLN.gui=nil end
+	XRLN.list=nil
+end
+function wxXApply()
+	if not S.XrOn then
+		pcall(wxXRLineStop)
+		pcall(wxXRSet, S)
+		return
+	end
+	if S.XrMode=="描边画线" then
+		pcall(wxXRSet, {XrOn=false})
+		pcall(wxXRLineSet, S)
+	else
+		pcall(wxXRLineStop)
+		pcall(wxXRSet, S)
+	end
+end
 function apK(k)
 	if k=="SpOn" or k=="SpV" then walk()
 	elseif k=="JpOn" or k=="JpInf" or k=="JpH" then jump()
@@ -2445,7 +2573,7 @@ function apK(k)
 		elseif k=="FC" then fcSet()
 	elseif k=="SpinOn" or k=="SpinV" then spinSet()
 	elseif k=="HideHead" then hideHeadSet()
-						elseif k=="TpOn" then tpSet() elseif k=="RevOn" then wxRev() elseif k=="AutoJp" then wxAutoJump() elseif k=="AimOn" then S.FovOn=S.AimOn or S.FovOn S.FovR=55 elseif k=="XrOn" or k=="XrV" then wxXRSet(S) elseif k=="FovVal" or k=="FovOn" then if wxApplyFov then wxApplyFov() end elseif k=="ZoomVal" or k=="ZoomOn" then if wxApplyZoom then wxApplyZoom() end elseif k=="PanelTheme" or k=="PanelAlpha" then if wxThemeApply then wxThemeApply() end end
+						elseif k=="TpOn" then tpSet() elseif k=="RevOn" then wxRev() elseif k=="AutoJp" then wxAutoJump() elseif k=="AimOn" then S.FovOn=S.AimOn or S.FovOn S.FovR=55 elseif k=="XrOn" or k=="XrV" or k=="XrMode" or k=="XrRange" or k=="XrColor" then wxXApply() elseif k=="FovVal" or k=="FovOn" then if wxApplyFov then wxApplyFov() end elseif k=="ZoomVal" or k=="ZoomOn" then if wxApplyZoom then wxApplyZoom() end elseif k=="PanelTheme" or k=="PanelAlpha" then if wxThemeApply then wxThemeApply() end end
 end
 function T(par,l,k,dv) TGS=TGS or {} local rw,pl,kn,set2=tg(par,l,dv,function(v) S[k]=v apK(k) end) TGS[k]=set2 end
 _G.wxPickColor=function(tb,sw)
@@ -2911,6 +3039,9 @@ hd(pgP,"其他") T(pgP,"隐身","InvisOn",false) bt(pgP,"加载爬墙工具",fun
 		end)
 hd(pgP,"特殊") T(pgP,"自转","SpinOn",false) nb(pgP,"自转速度","SpinV",100,"10-200",10,200) T(pgP,"藏头","HideHead",false) T(pgP,"强制第三人称","TpOn",false) T(pgP,"反着来","RevOn",false)
 hd(pgP,"透视建筑") T(pgP,"X-Ray","XrOn",false) N(pgP,"建筑透明","XrV",0,100)
+G(pgP,"X-Ray模式","XrMode",{"透明","描边画线"})
+N(pgP,"描边范围","XrRange",15,120)
+cr(pgP,"描边颜色",S.XrColor)
 local _revCon
 function wxRev()
 	if _revCon then pcall(function() _revCon:Disconnect() end) _revCon=nil end
