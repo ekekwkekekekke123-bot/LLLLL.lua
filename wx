@@ -114,7 +114,7 @@ local P=game:GetService("Players") local RS=game:GetService("RunService") local 
 		local ok,ds=pcall(function() return par:GetDescendants() end)
 		if not ok or not ds then return end
 		for _,d in ipairs(ds) do
-			if d:IsA("Highlight") and (d.Name=="wxhl" or d.Name=="wxnpchl" or d.Name=="ZQZC_TGT") then
+			if d:IsA("Highlight") and (d.Name=="wxhl" or d.Name=="wxnpchl" or d.Name=="ZQZC_TGT" or d.Name=="wx_hitcl" or d.Name=="WX_CB_HL") then
 				pcall(function() d:Destroy() end)
 			end
 		end
@@ -125,6 +125,7 @@ local P=game:GetService("Players") local RS=game:GetService("RunService") local 
 		end
 	end)
 	pcall(function() sweepHL(workspace.CurrentCamera) end)
+	pcall(function() sweepHL(workspace) end)
 end)()
 local PG0=LP:WaitForChild("PlayerGui")
 for _,g in ipairs(PG0:GetChildren()) do if g:IsA("ScreenGui") and string.sub(g.Name,1,3)=="wx_" then g:Destroy() end end
@@ -1508,6 +1509,7 @@ function wxThemeApply()
 			pcall(function()
 				local cpsv=_G.wxCPV
 				if cpsv and d:IsDescendantOf(cpsv) then return end
+				if d.GetAttribute then if d:GetAttribute("wxCS") then return end end
 				if d:IsA("GuiObject") and d.BackgroundTransparency<=0.8 then d.BackgroundColor3=conv(d.BackgroundColor3) end
 				if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
 					d.TextColor3=conv(d.TextColor3)
@@ -2107,7 +2109,7 @@ function WM(a,b,okc)
 	if b~=nil then s=s.."  "..tostring(b) end
 	if wxToast then wxToast(s) end
 end
-local function bt(par,t,cb) local b=B("TextButton",{Size=UDim2.new(1,0,0,24),BackgroundColor3=C.row,BackgroundTransparency=0.3,Text=t,Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,AutoButtonColor=false,LayoutOrder=nxt(),ZIndex=15,Parent=par}) wxGlass(b,8,false) b.MouseButton1Click:Connect(function() local ok=pcall(cb) if ok then WM(t,"已生效",true) else WM(t,"执行失败",false) end end) end
+local function bt(par,t,cb) local b=B("TextButton",{Size=UDim2.new(1,0,0,24),BackgroundColor3=C.row,BackgroundTransparency=0.3,Text="",AutoButtonColor=false,LayoutOrder=nxt(),ZIndex=15,Parent=par}) wxGlass(b,8,false) B("TextLabel",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Text=t,Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Center,ZIndex=16,Parent=b}) b.MouseButton1Click:Connect(function() local ok=pcall(cb) if ok then WM(t,"已生效",true) else WM(t,"执行失败",false) end end) end
 local apK
 local function nb(par,l,k,dv,ph,mn,mx)
 	local lo=mn or 1 local hi=mx or 500
@@ -2281,6 +2283,7 @@ fields[1].FocusLost:Connect(function() local h=string.gsub(fields[1].Text,"#",""
 	local ALP2=setmetatable({},{__mode="k"})
 	function wxPick(tbl,key,sw,title)
 		cpTbl=tbl cpKey2=key cpt=nil cps=sw
+		if sw and sw.SetAttribute then sw:SetAttribute("wxCS",true) end
 		local c=tbl[key]
 		if typeof(c)~="Color3" then c=Color3.new(1,1,1) end
 		swA.BackgroundColor3=c
@@ -2357,6 +2360,7 @@ fields[1].FocusLost:Connect(function() local h=string.gsub(fields[1].Text,"#",""
 		local rw=B("Frame",{Size=UDim2.new(1,0,0,30),BackgroundColor3=C.row,BackgroundTransparency=0.35,LayoutOrder=nxt(),ZIndex=130,Parent=par}) wxGlass(rw,8,false)
 	B("TextLabel",{Size=UDim2.new(1,-52,1,0),Position=UDim2.fromOffset(8,0),BackgroundTransparency=1,Text=l,Font=Enum.Font.GothamMedium,TextSize=10,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=131,Parent=rw})
 	local sw=B("TextButton",{Size=UDim2.fromOffset(28,18),Position=UDim2.new(1,-36,0.5,0),AnchorPoint=Vector2.new(0,0.5),BackgroundColor3=tb.Col,Text="",AutoButtonColor=false,ZIndex=131,Parent=rw}) R(sw,6)
+	sw:SetAttribute("wxCS",true)
 	sw.MouseButton1Click:Connect(function() cpTbl=nil cpKey2=nil cpt=tb cps=sw swA.BackgroundColor3=tb.Col cpH,cpS,cpV=tb.Col:ToHSV() cpA=tonumber(tb.A) or 1 cpOrigA=cpA cpOrig=(cpt and cpt.Col) or (cpTbl and cpTbl[cpKey2]) cpTitle.Text=l cpSync() cpv.Visible=true cpBlock.Visible=true if wxToast then pcall(wxToast,"调色盘 · "..tostring(l)) end end)
 end
 local spinAng=0
@@ -2685,7 +2689,7 @@ function apK(k)
 end
 function T(par,l,k,dv) TGS=TGS or {} local rw,pl,kn,set2=tg(par,l,dv,function(v) S[k]=v apK(k) end) TGS[k]=set2 end
 _G.wxPickColor=function(tb,sw)
-	cpt=tb cps=sw if sw then swA.BackgroundColor3=tb.Col end cpH,cpS,cpV=tb.Col:ToHSV() cpA=tonumber(tb.A) or 1 cpOrigA=cpA cpOrig=(cpt and cpt.Col) or (cpTbl and cpTbl[cpKey2]) cpTitle.Text="颜色" cpSync() cpv.Visible=true cpBlock.Visible=true
+	cpt=tb cps=sw if sw then sw:SetAttribute("wxCS",true) end if sw then swA.BackgroundColor3=tb.Col end cpH,cpS,cpV=tb.Col:ToHSV() cpA=tonumber(tb.A) or 1 cpOrigA=cpA cpOrig=(cpt and cpt.Col) or (cpTbl and cpTbl[cpKey2]) cpTitle.Text="颜色" cpSync() cpv.Visible=true cpBlock.Visible=true
 end
 --===== 碰撞箱（原范围修改：不再加 hitbox，直接改角色实际碰撞箱） =====
 ;(function()
@@ -3194,7 +3198,7 @@ for _,t in ipairs(EIT) do
 		pl.Position=UDim2.new(1,-86,0.5,0)
 		local lb2=rw:FindFirstChildOfClass("TextLabel") if lb2 then lb2.Size=UDim2.new(1,-90,1,0) end
 		local rb=B("TextButton",{Size=UDim2.fromOffset(30,16),Position=UDim2.new(1,-56,0.5,0),AnchorPoint=Vector2.new(0,0.5),BackgroundColor3=C.off,Text="彩虹",Font=Enum.Font.GothamMedium,TextSize=7,TextColor3=C.txt,AutoButtonColor=false,ZIndex=16,Parent=rw}) R(rb,8)
-		local sw=B("TextButton",{Size=UDim2.fromOffset(14,14),Position=UDim2.new(1,-22,0.5,0),AnchorPoint=Vector2.new(0,0.5),BackgroundColor3=c.Col,Text="",AutoButtonColor=false,ZIndex=16,Parent=rw}) R(sw,0.5) SK(sw,W,0.6) c.Ref=sw
+		local sw=B("TextButton",{Size=UDim2.fromOffset(14,14),Position=UDim2.new(1,-22,0.5,0),AnchorPoint=Vector2.new(0,0.5),BackgroundColor3=c.Col,Text="",AutoButtonColor=false,ZIndex=16,Parent=rw}) R(sw,0.5) SK(sw,W,0.6) c.Ref=sw sw:SetAttribute("wxCS",true)
 		rb.MouseButton1Click:Connect(function() c.Rain=not c.Rain rb.BackgroundColor3=c.Rain and C.accent or C.off nespApply() end)
 		sw.MouseButton1Click:Connect(function() cpTbl=nil cpKey2=nil cpt=c cps=sw swA.BackgroundColor3=c.Col cpH,cpS,cpV=c.Col:ToHSV() cpA=tonumber(c.A) or 1 cpOrigA=cpA cpOrig=(cpt and cpt.Col) or (cpTbl and cpTbl[cpKey2]) cpTitle.Text="ESP · "..nm cpSync() cpv.Visible=true cpBlock.Visible=true end)
 	end
@@ -4701,7 +4705,7 @@ function wxCfgSaveTheme()
 		writefile("wx_cfg.json",HS:JSONEncode(d))
 	end)
 end
-local wxCfgNoAuto={StrongLock=true,StrongDist=true,TxName=true,TpLoop=true,TxLoop=true,FlLoop=true,SpecOn=true,InvisOn=true,SpOn=true,JpOn=true,JpInf=true,FlOn=true,NcOn=true,GravOn=true,SpinOn=true,HideHead=true,TpOn=true,RevOn=true,SafeOn=true}   -- 所有会改角色物理的开关都不在启动时自动恢复
+local wxCfgNoAuto={StrongLock=true,StrongDist=true,TrPos=true,AiType=true,AiPart=true,AiPrio=true,SilentMode=true,InfoStyle=true,BoxMd=true,DayTime=true,Weather=true,Look=true,FlMd=true,TxName=true,TpLoop=true,TxLoop=true,FlLoop=true,SpecOn=true,InvisOn=true,SpOn=true,JpOn=true,JpInf=true,FlOn=true,NcOn=true,GravOn=true,SpinOn=true,HideHead=true,TpOn=true,RevOn=true,SafeOn=true}   -- 所有会改角色物理的开关都不在启动时自动恢复
 local function wxCfgLoad()
 	if not (isfile and readfile) then return end
 	pcall(function()
@@ -5923,7 +5927,7 @@ local pgB=_G.wxB
 			wxGlass(r,0,false)
 			B("TextLabel",{Size=UDim2.new(1,-44,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text=txt,Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=26,Parent=r})
 			local blk=B("Frame",{Size=UDim2.fromOffset(24,14),Position=UDim2.new(1,-32,0.5,-7),BackgroundColor3=col,BorderSizePixel=0,ZIndex=26,Parent=r})
-			R(blk,4) SK(blk,Color3.fromRGB(150,140,128),0.3)
+			R(blk,4) SK(blk,Color3.fromRGB(150,140,128),0.3) blk:SetAttribute("wxCS",true)
 			return r,blk
 		end
 		local st={on=false,dur=2.25,live={},last=setmetatable({},{__mode="k"}),col=Color3.new(1,1,1),vanish="慢慢消失",wall=false,glow=false}
@@ -5933,21 +5937,27 @@ local pgB=_G.wxB
 			R(r,8) SK(r,C.off,0.4)
 			wxGlass(r,0,false)
 			B("TextLabel",{Size=UDim2.new(1,-86,0,16),Position=UDim2.fromOffset(10,4),BackgroundTransparency=1,Text=txt,Font=Enum.Font.GothamMedium,TextSize=10,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd,ZIndex=26,Parent=r})
-			local val=B("TextLabel",{Size=UDim2.fromOffset(58,16),Position=UDim2.new(1,-66,0,4),BackgroundTransparency=1,Text="",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Right,ZIndex=26,Parent=r})
+			local val=B("TextBox",{Size=UDim2.fromOffset(58,18),Position=UDim2.new(1,-66,0,3),BackgroundColor3=C.off,Text="",Font=Enum.Font.GothamBold,TextSize=10,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Center,ZIndex=26,Parent=r})
 			local track=B("TextButton",{Size=UDim2.new(1,-20,0,14),Position=UDim2.fromOffset(10,26),BackgroundColor3=C.off,Text="",AutoButtonColor=false,ZIndex=26,Parent=r})
 			R(track,5)
 			local fill=B("Frame",{Size=UDim2.fromScale(0,1),BackgroundColor3=C.accent,BorderSizePixel=0,ZIndex=27,Parent=track})
 			R(fill,5)
 			local knob=B("Frame",{Size=UDim2.fromOffset(16,16),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0,0.5),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ZIndex=28,Parent=track})
 			R(knob,1)
+			local curv=def
 			local function setv(v)
 				local c=math.clamp(v,mn,mx)
+				curv=c
 				local f=(c-mn)/(mx-mn)
 				knob.Position=UDim2.fromScale(f,0.5)
 				fill.Size=UDim2.fromScale(f,1)
 				val.Text=tostring(math.floor(c*100+0.5)/100)
 				cb(c)
 			end
+			val.FocusLost:Connect(function()
+				local n=tonumber(val.Text)
+				if n then setv(n) else val.Text=tostring(curv) end
+			end)
 			local dragging=false
 			track.InputBegan:Connect(function(i)
 				if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
