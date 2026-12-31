@@ -564,7 +564,8 @@ local ES={} for _,t in ipairs(EIT) do ES[t[1]]={On=false,Rain=false,Col=W} end
 local LG=B("ScreenGui",{Name="wx_ESP_"..tostring(math.random(100000,999999)),ResetOnSpawn=false,IgnoreGuiInset=true,DisplayOrder=998,Parent=safeParent()})
 local DD={} local Q={}
 local function gc(c) if c.Rain then return Color3.fromHSV(hue,1,1) end return c.Col end
-local function drop(p) local d=DD[p] if not d then return end for _,o in ipairs(d.o) do pcall(function() o:Destroy() end) end DD[p]=nil end
+WXHLN=0
+local function drop(p) local d=DD[p] if not d then return end for _,o in ipairs(d.o) do pcall(function() o:Destroy() end) end if d.hl then pcall(function() d.hl:Destroy() end) d.hl=nil WXHLN=math.max(0,(WXHLN or 0)-1) end DD[p]=nil end
 local function mk(p)
 	local ch=p.Character if not ch then return end
 	local hd=ch:FindFirstChild("Head") local rt=ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Torso")
@@ -588,12 +589,15 @@ local function mk(p)
 end
 local function setP(d,ch,on,col,alp)   
 	if not on then
-		if d.hl then d.hl:Destroy() d.hl=nil end
+		if d.hl then pcall(function() d.hl:Destroy() end) d.hl=nil WXHLN=math.max(0,(WXHLN or 0)-1) end
 		return
 	end
 	if not ch then return end
 	if not d.hl or not d.hl.Parent then
+		-- 全场 Highlight 名额有限(31)：高亮最多占 12 个，剩下的留给 NPC 高亮/命中特效
+		if (WXHLN or 0)>=12 then return end
 		local h=Instance.new("Highlight")
+		WXHLN=(WXHLN or 0)+1
 		h.Name="wxhl"
 		h.Adornee=ch
 		h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
@@ -4606,7 +4610,7 @@ if S.NpcHl then
 		if next(HLP) then freeHL() end
 	else
 		-- 全场 Highlight 最多 31 个：这里最多占 16 个，其余名额留给玩家透视高亮
-		local n=math.min(#list,16)
+		local n=math.min(#list,8)
 		for i=1,n do
 			local h=getHL(i)
 			local it=list[i]
