@@ -2448,7 +2448,7 @@ workspace.DescendantAdded:Connect(function(p)
 end)
 
 --===== X-Ray 描边画线模式 =====
-XRLN={gui=nil,list=nil,act={},saved={},conn=nil}
+XRLN={gui=nil,list=nil,gact={},saved={},conn=nil}
 XRLEDGE={{0,1},{2,3},{4,5},{6,7},{0,2},{1,3},{4,6},{5,7},{0,4},{1,5},{2,6},{3,7}}
 XRFACES=(function()
 	local F={}
@@ -2486,6 +2486,28 @@ end
 function wxXRLKill(a)
 	if a and a.frames then for _,f in ipairs(a.frames) do pcall(function() f:Destroy() end) end a.frames=nil end
 end
+function wxXRHull(pts)
+	if #pts<3 then return pts end
+	local arr={}
+	for i=1,#pts do arr[i]=pts[i] end
+	table.sort(arr,function(a,b) if a.x==b.x then return a.y<b.y end return a.x<b.x end)
+	local function cr(o,a,b) return (a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x) end
+	local lo={}
+	for i=1,#arr do
+		local p=arr[i]
+		while #lo>=2 and cr(lo[#lo-1],lo[#lo],p)<=0 do table.remove(lo) end
+		lo[#lo+1]=p
+	end
+	local up={}
+	for i=#arr,1,-1 do
+		local p=arr[i]
+		while #up>=2 and cr(up[#up-1],up[#up],p)<=0 do table.remove(up) end
+		up[#up+1]=p
+	end
+	table.remove(lo) table.remove(up)
+	for _,p in ipairs(up) do lo[#lo+1]=p end
+	return lo
+end
 function wxXRLTick()
 	if not (S.XrOn and S.XrMode=="描边画线") then return end
 	local cam=workspace.CurrentCamera
@@ -2502,61 +2524,66 @@ function wxXRLTick()
 		end
 		XRLN.list=L
 	end
-	local seen={}
+	-- 按建筑（向上找 Model）分组；只收范围内的零件
+	local groups={}
 	for _,pp in ipairs(XRLN.list) do
-		if pp.Parent and (pp.Position-cp).Magnitude<=rng then seen[pp]=true end
+		if pp.Parent and (pp.Position-cp).Magnitude<=rng then
+			local g=pp
+			local p1=pp.Parent
+			for i=1,5 do
+				if (not p1) or p1==workspace then break end
+				if p1:IsA("Model") then g=p1 break end
+				p1=p1.Parent
+			end
+			local gr=groups[g]
+			if not gr then gr={} groups[g]=gr end
+			gr[#gr+1]=pp
+		end
 	end
-	for pp in pairs(seen) do
-		local a=XRLN.act[pp]
-		if not a then
-			a={t0=now,frames={}}
-			for i=1,12 do
+	-- 离开范围的组：淡出
+	for g,a in pairs(XRLN.gact) do
+		if not groups[g] then
+			if not a.gone then a.gone=now end
+			local al=1-(now-a.gone)/0.4
+			if al<=0 then
+				wxXRLKill(a) XRLN.gact[g]=nil
+			else
+				for _,f in ipairs(a.frames) do pcall(function() f.BackgroundTransparency=1-al end) end
+			end
+		end
+	end
+	for g,plist in pairs(groups) do
+		-- 收组内所有零件的屏幕角点（整块在相机前方才收）
+		local raw={}
+		for _,pp in ipairs(plist) do
+			local sz=pp.Size*0.5
+			local cf=pp.CFrame
+			local okc=true
+			local tmp={}
+			for i=0,7 do
+				local x=((i%2)==1) and sz.X or -sz.X
+				local y=((math.floor(i/2)%2)==1) and sz.Y or -sz.Y
+				local z=((math.floor(i/4)%2)==1) and sz.Z or -sz.Z
+				local sv=cam:WorldToViewportPoint(cf:PointToWorldSpace(Vector3.new(x,y,z)))
+				if (not sv) or sv.Z<=0 then okc=false break end
+				tmp[#tmp+1]={x=sv.X,y=sv.Y}
+			end
+			if okc then for _,q in ipairs(tmp) do raw[#raw+1]=q end end
+		end
+		local hull=wxXRHull(raw)
+		local a=XRLN.gact[g]
+		if #hull>=3 then
+			if not a then a={t0=now,frames={}} XRLN.gact[g]=a end
+			local need=#hull
+			for i=#a.frames+1,need do
 				a.frames[i]=B("Frame",{BorderSizePixel=0,BackgroundColor3=col,BackgroundTransparency=1,Size=UDim2.fromOffset(0,1),AnchorPoint=Vector2.new(0,0.5),Position=UDim2.fromOffset(0,0),ZIndex=3,Parent=XRLN.gui})
 			end
-			XRLN.act[pp]=a
-		end
-		local sz=pp.Size*0.5
-		local cf=pp.CFrame
-		local pts={}
-		for i=0,7 do
-			local x=((i%2)==1) and sz.X or -sz.X
-			local y=((math.floor(i/2)%2)==1) and sz.Y or -sz.Y
-			local z=((math.floor(i/4)%2)==1) and sz.Z or -sz.Z
-			local w=cf:PointToWorldSpace(Vector3.new(x,y,z))
-			local sv=cam:WorldToViewportPoint(w)
-			pts[i]={x=sv.X,y=sv.Y,z=sv.Z}
-		end
-		local useE={}
-		for _,fc in ipairs(XRFACES) do
-			local ex,ey,ez=0,0,0
-			for _,ci in ipairs(fc.cs) do
-				ex=ex+(((ci%2)==1) and sz.X or -sz.X)
-				ey=ey+(((math.floor(ci/2)%2)==1) and sz.Y or -sz.Y)
-				ez=ez+(((math.floor(ci/4)%2)==1) and sz.Z or -sz.Z)
-			end
-			local wc=cf:PointToWorldSpace(Vector3.new(ex/4,ey/4,ez/4))
-			local wn=cf:VectorToWorldSpace(fc.n)
-			if (cam.CFrame.Position-wc):Dot(wn)>0 then
-				local cs=fc.cs
-				for i1=1,4 do
-					for i2=i1+1,4 do
-						local a1,b1=cs[i1],cs[i2]
-						local df=a1-b1
-						if df==1 or df==-1 or df==2 or df==-2 or df==4 or df==-4 then
-							useE[math.min(a1,b1)*8+math.max(a1,b1)]=true
-						end
-					end
-				end
-			end
-		end
-		for ei,e in ipairs(XRLEDGE) do
-			local f=a.frames[ei]
-			local A=pts[e[1]] local Bq=pts[e[2]]
-			local vis=A and Bq and A.z and Bq.z and A.z>0 and Bq.z>0 and useE[e[1]*8+e[2]]
-			if vis then
+			for i=1,need do
+				local f=a.frames[i]
+				local A=hull[i] local Bq=hull[(i%need)+1]
 				local dx=Bq.x-A.x local dy=Bq.y-A.y
 				local len=math.sqrt(dx*dx+dy*dy)
-				local pe=math.clamp((now-a.t0-(ei-1)*0.008)/0.12,0,1)
+				local pe=math.clamp((now-a.t0-(i-1)*0.008)/0.12,0,1)
 				if len>=0.5 and pe>0 then
 					f.Position=UDim2.fromOffset(A.x,A.y)
 					f.Size=UDim2.fromOffset(len*pe,1)
@@ -2566,18 +2593,14 @@ function wxXRLTick()
 				else
 					f.BackgroundTransparency=1
 				end
-			else
-				f.BackgroundTransparency=1
 			end
-		end
-		a.gone=nil
-	end
-	for pp,a in pairs(XRLN.act) do
-		if not seen[pp] then
+			for i=need+1,#a.frames do a.frames[i].BackgroundTransparency=1 end
+			a.gone=nil
+		elseif a then
 			if not a.gone then a.gone=now end
 			local al=1-(now-a.gone)/0.4
 			if al<=0 then
-				wxXRLKill(a) XRLN.act[pp]=nil
+				wxXRLKill(a) XRLN.gact[g]=nil
 			else
 				for _,f in ipairs(a.frames) do pcall(function() f.BackgroundTransparency=1-al end) end
 			end
@@ -2601,8 +2624,8 @@ function wxXRLineSet(st)
 end
 function wxXRLineStop()
 	if XRLN.conn then XRLN.conn:Disconnect() XRLN.conn=nil end
-	for k,a in pairs(XRLN.act) do pcall(function() wxXRLKill(a) end) end
-	XRLN.act={}
+	for k,a in pairs(XRLN.gact) do pcall(function() wxXRLKill(a) end) end
+	XRLN.gact={}
 	wxXRLRestore()
 	if XRLN.gui then pcall(function() XRLN.gui:Destroy() end) XRLN.gui=nil end
 	XRLN.list=nil
