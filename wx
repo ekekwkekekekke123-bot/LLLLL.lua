@@ -1456,8 +1456,8 @@ function wxThemeApply()
 	if not pn then return end
 	local TH={
 		["暖白"]={bg=Color3.fromRGB(238,233,223),row=Color3.fromRGB(246,241,232),off=Color3.fromRGB(212,204,191),accent=Color3.fromRGB(190,74,64),txt=Color3.fromRGB(38,38,38),dim=Color3.fromRGB(96,92,86),g1=Color3.fromRGB(248,244,236),g2=Color3.fromRGB(229,222,210)},
-		["黑底"]={bg=Color3.fromRGB(6,6,8),row=Color3.fromRGB(22,22,26),off=Color3.fromRGB(62,62,68),accent=Color3.fromRGB(255,255,255),txt=Color3.fromRGB(245,245,245),dim=Color3.fromRGB(182,182,188),g1=Color3.fromRGB(16,16,18),g2=Color3.fromRGB(6,6,8)},
-		["透明"]={bg=Color3.fromRGB(6,6,8),row=Color3.fromRGB(22,22,26),off=Color3.fromRGB(62,62,68),accent=Color3.fromRGB(255,255,255),txt=Color3.fromRGB(245,245,245),dim=Color3.fromRGB(182,182,188),g1=Color3.fromRGB(16,16,18),g2=Color3.fromRGB(6,6,8)}
+		["黑底"]={bg=Color3.fromRGB(6,6,8),row=Color3.fromRGB(22,22,26),off=Color3.fromRGB(62,62,68),accent=Color3.fromRGB(255,255,255),txt=Color3.fromRGB(255,255,255),dim=Color3.fromRGB(205,205,212),g1=Color3.fromRGB(16,16,18),g2=Color3.fromRGB(6,6,8)},
+		["透明"]={bg=Color3.fromRGB(6,6,8),row=Color3.fromRGB(22,22,26),off=Color3.fromRGB(62,62,68),accent=Color3.fromRGB(255,255,255),txt=Color3.fromRGB(255,255,255),dim=Color3.fromRGB(205,205,212),g1=Color3.fromRGB(16,16,18),g2=Color3.fromRGB(6,6,8)}
 	}
 	local th=S.PanelTheme or "暖白"
 	local new=TH[th] or TH["暖白"]
@@ -1472,6 +1472,8 @@ function wxThemeApply()
 	-- 旧默认色板（首屏建界面时 C 用的 240/150）也兼容
 	map[key(Color3.fromRGB(240,240,240))]=new.txt
 	map[key(Color3.fromRGB(150,150,155))]=new.dim
+	map[key(Color3.fromRGB(245,245,245))]=new.txt
+	map[key(Color3.fromRGB(182,182,188))]=new.dim
 	local function conv(c) return map[key(c)] or c end
 	local roots={pn}
 	pcall(function()
@@ -1483,7 +1485,14 @@ function wxThemeApply()
 		for _,d in ipairs(root:GetDescendants()) do
 			pcall(function()
 				if d:IsA("GuiObject") and d.BackgroundTransparency<=0.8 then d.BackgroundColor3=conv(d.BackgroundColor3) end
-				if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then d.TextColor3=conv(d.TextColor3) end
+				if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+					d.TextColor3=conv(d.TextColor3)
+					if th=="暖白" then
+						local tc=d.TextColor3
+						if (tc.R+tc.G+tc.B)/3>0.5 then d.TextColor3=new.txt end
+						d.TextStrokeTransparency=1
+					else d.TextStrokeColor3=Color3.new(0,0,0) d.TextStrokeTransparency=0.45 end
+				end
 				if d:IsA("UIStroke") then d.Color=conv(d.Color) end
 			end)
 		end
@@ -5821,19 +5830,17 @@ local pgB=_G.wxB
 		local function R(o,r) local u=Instance.new("UICorner") u.CornerRadius=(r>1) and UDim.new(0,r) or UDim.new(r,0) u.Parent=o end
 		local function SK(o,c,t) local s=Instance.new("UIStroke") s.Color=c s.Thickness=1 s.Transparency=t or 0 s.Parent=o return s end
 		local function flip(tk,kn,on)
-			TS:Create(tk,TweenInfo.new(0.18),{BackgroundColor3=on and C.accent or C.off}):Play()
-			TS:Create(kn,TweenInfo.new(0.18),{Position=on and UDim2.fromOffset(14,2) or UDim2.fromOffset(2,2)}):Play()
+			TS:Create(kn,TweenInfo.new(0.16),{TextTransparency=on and 0 or 1}):Play()
 		end
 		local function rowT(txt,ord)
 			local r=B("TextButton",{Size=UDim2.new(1,0,0,28),BackgroundColor3=C.row,BorderSizePixel=0,Text="",AutoButtonColor=false,LayoutOrder=ord,ZIndex=25,Parent=pgB})
 			R(r,8) SK(r,C.off,0.4)
 			wxGlass(r,0,false)
 			B("TextLabel",{Size=UDim2.new(1,-56,1,0),Position=UDim2.fromOffset(10,0),BackgroundTransparency=1,Text=txt,Font=Enum.Font.GothamMedium,TextSize=9,TextColor3=C.txt,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=26,Parent=r})
-			local tk=B("Frame",{Size=UDim2.fromOffset(28,16),Position=UDim2.new(1,-38,0.5,-8),BackgroundColor3=C.off,BorderSizePixel=0,ZIndex=26,Parent=r})
-			R(tk,8) SK(tk,C.off,0.5)
-			local kn=B("Frame",{Size=UDim2.fromOffset(12,12),Position=UDim2.fromOffset(2,2),BackgroundColor3=Color3.new(1,1,1),BorderSizePixel=0,ZIndex=27,Parent=tk})
-			R(kn,6)
-			return r,tk,kn
+			local pl=B("Frame",{Size=UDim2.fromOffset(18,18),Position=UDim2.new(1,-28,0.5,0),AnchorPoint=Vector2.new(0,0.5),BackgroundTransparency=1,ZIndex=26,Parent=r})
+			SK(pl,Color3.fromRGB(120,110,98),.35)
+			local kn=B("TextLabel",{Size=UDim2.fromOffset(18,18),Position=UDim2.fromScale(.5,.5),AnchorPoint=Vector2.new(.5,.5),BackgroundTransparency=1,Text="√",Font=Enum.Font.GothamBold,TextSize=12,TextColor3=C.accent,TextTransparency=1,ZIndex=27,Parent=pl})
+			return r,pl,kn
 		end
 		local function rowC(txt,ord,col)
 			local r=B("TextButton",{Size=UDim2.new(1,0,0,28),BackgroundColor3=C.row,BorderSizePixel=0,Text="",AutoButtonColor=false,LayoutOrder=ord,ZIndex=25,Parent=pgB})
