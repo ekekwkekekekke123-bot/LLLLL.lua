@@ -943,7 +943,16 @@ local function hookSilent()
 				if (S.SilentMode=="Raycast" or S.SilentMode=="双通道") and m=="Raycast" then
 					local a={...} local n=#a local pi=nil
 					for i=1,n do if typeof(a[i])=="RaycastParams" then pi=i end end
-					if not (n>=2 and typeof(a[2])=="Vector3" and a[2].Magnitude>=30) then return old(self,...) end
+					local okShot=false
+					if n>=2 and typeof(a[2])=="Vector3" then
+						local dv=a[2]
+						if dv.Magnitude>=30 then okShot=true
+						elseif dv.Magnitude>0.0001 then
+							local camm=workspace.CurrentCamera
+							if camm and dv.Unit:Dot(camm.CFrame.LookVector)>0.85 then okShot=true end
+						end
+					end
+					if not okShot then return old(self,...) end
 										if S.AiWall then
 						local rp=RaycastParams.new()
 						rp.FilterType=Enum.RaycastFilterType.Include
@@ -4627,7 +4636,24 @@ local function wxCfgSave()
 		writefile("wx_cfg.json",game:GetService("HttpService"):JSONEncode(d))
 	end)
 end
-local wxCfgNoAuto={TxName=true,TpLoop=true,TxLoop=true,FlLoop=true,SpecOn=true,InvisOn=true,SpOn=true,JpOn=true,JpInf=true,FlOn=true,NcOn=true,GravOn=true,SpinOn=true,HideHead=true,TpOn=true,RevOn=true,SafeOn=true}   -- 所有会改角色物理的开关都不在启动时自动恢复
+local function wxCfgSaveTheme()
+	return pcall(function()
+		local HS=game:GetService("HttpService")
+		local d={}
+		if isfile and readfile then
+			local ok=pcall(function()
+				if isfile("wx_cfg.json") then
+					local dd=HS:JSONDecode(readfile("wx_cfg.json"))
+					if type(dd)=="table" then d=dd end
+				end
+			end)
+		end
+		d.PanelTheme=S.PanelTheme
+		d.PanelAlpha=S.PanelAlpha
+		writefile("wx_cfg.json",HS:JSONEncode(d))
+	end)
+end
+local wxCfgNoAuto={StrongLock=true,StrongDist=true,TxName=true,TpLoop=true,TxLoop=true,FlLoop=true,SpecOn=true,InvisOn=true,SpOn=true,JpOn=true,JpInf=true,FlOn=true,NcOn=true,GravOn=true,SpinOn=true,HideHead=true,TpOn=true,RevOn=true,SafeOn=true}   -- 所有会改角色物理的开关都不在启动时自动恢复
 local function wxCfgLoad()
 	if not (isfile and readfile) then return end
 	pcall(function()
@@ -4660,7 +4686,7 @@ sg(pgS,"面板颜色",{"暖白","黑底","透明"},S.PanelTheme,function(v)
 	S.PanelTheme=v
 	if wxAlphaRow then wxAlphaRow.Visible=(v=="透明") end
 	pcall(wxThemeApply)
-	pcall(wxCfgSave)
+	pcall(wxCfgSaveTheme)
 end)
 wxDesc(pgS,"本次选择会自动记住，并在下一次生效")
 wxAlphaRow=nb(pgS,"修改透明彻底度","PanelAlpha",S.PanelAlpha,"0-100",0,100)
