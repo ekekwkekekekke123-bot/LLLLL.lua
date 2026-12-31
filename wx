@@ -1506,6 +1506,8 @@ function wxThemeApply()
 	for _,root in ipairs(roots) do
 		for _,d in ipairs(root:GetDescendants()) do
 			pcall(function()
+				local cpsv=_G.wxCPV
+				if cpsv and d:IsDescendantOf(cpsv) then return end
 				if d:IsA("GuiObject") and d.BackgroundTransparency<=0.8 then d.BackgroundColor3=conv(d.BackgroundColor3) end
 				if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
 					d.TextColor3=conv(d.TextColor3)
@@ -2225,7 +2227,8 @@ local function trow(par,l,key,ph)
 	return rw
 end
 local cpt,cps=nil,nil local cpH,cpS,cpV,cpA=0,1,1,1
-local cpv=B("Frame",{Size=UDim2.fromOffset(300,228),Position=UDim2.new(0.5,0,0.5,0),AnchorPoint=Vector2.new(0.5,0.5),BackgroundColor3=Color3.fromRGB(15,15,17),Visible=false,ZIndex=600,Parent=pn}) R(cpv,14) SK(cpv,Color3.fromRGB(60,60,70),0.5)
+local cpv=B("Frame",{Size=UDim2.fromOffset(300,228),Position=UDim2.new(0.5,0,0.5,0),AnchorPoint=Vector2.new(0.5,0.5),BackgroundColor3=Color3.fromRGB(15,15,17),Visible=false,ZIndex=600,Parent=pn})
+_G.wxCPV=cpv R(cpv,14) SK(cpv,Color3.fromRGB(60,60,70),0.5)
 local cpBlock=B("TextButton",{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,Text="",AutoButtonColor=false,Visible=false,ZIndex=599,Parent=pn})
 local cpTitle=B("TextLabel",{Size=UDim2.new(1,-24,0,20),Position=UDim2.fromOffset(12,6),BackgroundTransparency=1,Text="颜色",Font=Enum.Font.GothamBold,TextSize=13,TextColor3=W,TextXAlignment=Enum.TextXAlignment.Left,ZIndex=601,Parent=cpv})
 local svBg=B("TextButton",{Size=UDim2.fromOffset(130,116),Position=UDim2.fromOffset(12,30),BackgroundColor3=Color3.fromRGB(255,0,0),ClipsDescendants=true,ZIndex=601,Parent=cpv}) R(svBg,8)  Text="" AutoButtonColor=false
