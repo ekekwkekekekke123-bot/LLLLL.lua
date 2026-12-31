@@ -719,7 +719,7 @@ else
 		setP(d,ch,false)
 	end
 end
-local WXESPACT=false
+WXESPACT=false
 local function esp()
 	local cam=workspace.CurrentCamera if not cam then return end local vp=cam.ViewportSize
 	if not (ES.Nm.On or ES.Ds.On or ES.Bx.On or ES.Hp.On or ES.Tr.On or ES.Ar.On or ES.Hl.On or S.AiHl or S.ESPInt or S.NpcHl) then
@@ -4681,7 +4681,7 @@ local function wxCfgSave()
 		writefile("wx_cfg.json",game:GetService("HttpService"):JSONEncode(d))
 	end)
 end
-local function wxCfgSaveTheme()
+function wxCfgSaveTheme()
 	return pcall(function()
 		local HS=game:GetService("HttpService")
 		local d={}
