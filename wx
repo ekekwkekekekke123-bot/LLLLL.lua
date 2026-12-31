@@ -719,8 +719,20 @@ else
 		setP(d,ch,false)
 	end
 end
+local WXESPACT=false
 local function esp()
 	local cam=workspace.CurrentCamera if not cam then return end local vp=cam.ViewportSize
+	if not (ES.Nm.On or ES.Ds.On or ES.Bx.On or ES.Hp.On or ES.Tr.On or ES.Ar.On or ES.Hl.On or S.AiHl or S.ESPInt or S.NpcHl) then
+		if not WXESPACT then return end
+		WXESPACT=false
+		for _,dd in pairs(DD) do
+			dd.n.Visible=false dd.h.Visible=false dd.d.Visible=false dd.b.Visible=false dd.a.Visible=false dd.t.Visible=false
+			if dd.e then for i=1,12 do dd.e[i].Visible=false end end
+			if dd.hl then dd.hl.Enabled=false end
+		end
+		return
+	end
+	WXESPACT=true
 		for _,dd in pairs(DD) do if dd.e then for i=1,12 do dd.e[i].Visible=false end end end
 for _,p in ipairs(P:GetPlayers()) do if p~=LP then drawP(p,cam,vp) end end
 	for p,d in pairs(DD) do
@@ -920,6 +932,7 @@ local function hookSilent()
 		old=hookmetamethod(game,"__namecall",function(self,...)
 			local m=getnamecallmethod()
 			if not S.AiOn then return old(self,...) end
+			if m~="Raycast" and m~="FireServer" then return old(self,...) end
 			if aimPart and aimPart.Parent then
 				local cp=workspace.CurrentCamera.CFrame.Position
 				local ap=aimPart.Position
@@ -1664,6 +1677,7 @@ local function selp(i)
 end
 for k=1,#tabs do tabs[k].MouseButton1Click:Connect(function() selp(k) end) end
 RS.RenderStepped:Connect(function(dt)
+	if not pn.Visible then return end
 	for _,b in ipairs(tabs) do
 		local sq=b:FindFirstChild("wxSq")
 		if sq and sq.Visible then sq.Rotation=(sq.Rotation+dt*170)%360 end
@@ -4094,7 +4108,7 @@ task.delay(0.35,function() pcall(function() powerState(true) end) end)
 			if wd.Magnitude>0.05 then RT.proxyH:Move(wd,false) else RT.proxyH:Move(Vector3.zero,false) end
 			if UI:IsKeyDown(Enum.KeyCode.Space) then RT.proxyH.Jump=true end
 		end
-		sand(st)
+		if pn.Visible then sand(st) end
 		for p,ch in pairs(Q) do Q[p]=nil if p.Character==ch then mk(p) end break end
 		if ES.Bx.On and S.BoxMd=="3D" and ES.Bx.Rain then
 			RT.bxT=(RT.bxT or 0)+st
@@ -4598,6 +4612,14 @@ if S.NpcHl then
 			if h then h.Enabled=false h.Adornee=nil end
 		end
 	end
+	if #list==0 then
+		if _G.WXHLHAD then
+			_G.WXHLHAD=false
+			for i=1,50 do local u=POOL[i] if u then u.n.Visible=false u.d.Visible=false end end
+		end
+		return
+	end
+	_G.WXHLHAD=true
 	for i=1,50 do
 		local it=list[i]
 		if not POOL[i] then POOL[i]=mk2() end
@@ -5285,8 +5307,9 @@ end)()
 			if not hookmetamethod or not getnamecallmethod then return end
 			local old
 			old=hookmetamethod(game,"__namecall",newcclosure(function(self,...)
+				if not AIFIRE.win then return old(self,...) end
 				local va={...}
-				if AIFIRE.win and typeof(self)=="Instance" then
+				if typeof(self)=="Instance" then
 					local m=getnamecallmethod()
 					if m=="FireServer" or m=="InvokeServer" then
 						pcall(function()
