@@ -5873,6 +5873,48 @@ end)()
 		wxDesc(pgV,"给附近 160 格内的平面/地面加高反射（配合下雨更明显）")
 end)()
 _rest()
+--===== 动画（动作表情）页 =====
+wxAnimTrack=nil
+function wxStopAnim()
+	if wxAnimTrack then pcall(function() wxAnimTrack:Stop() end) end
+	wxAnimTrack=nil
+end
+function wxPlayEmote(name,id)
+	local ch=LP.Character
+	local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+	if not hum then if wxToast then wxToast("还没有角色") end return end
+	wxStopAnim()
+	local animator=hum:FindFirstChildOfClass("Animator")
+	if not animator then animator=Instance.new("Animator") animator.Parent=hum end
+	local a=Instance.new("Animation")
+	a.AnimationId="rbxassetid://"..tostring(id)
+	local ok,tr=pcall(function() return animator:LoadAnimation(a) end)
+	if ok and tr then
+		tr.Looped=false
+		tr:Play()
+		wxAnimTrack=tr
+	else
+		if wxToast then wxToast("这个动作播不了") end
+	end
+end
+pcall(function()
+	hd(pgAn,"动作表情")
+	bt(pgAn,"停止当前动作",function() wxStopAnim() end)
+	local list={
+		{"挥手",507770239},{"指向",507770453},{"大笑",507770818},{"欢呼",507770677},
+		{"鼓掌",5915693819},{"转圈",3334968680},{"蹦跳挥手",4940564896},{"可爱舞",15517864808},
+		{"节日舞",15679621440},{"甩手舞",10714340543},{"老派甩手",5917459365},{"害羞",3337978742},
+		{"冷笑屈膝",4555816777},{"摆烂",3338010159},{"耸肩",3334392772},{"装睡",4686925579},
+		{"摇头",4841401869},{"无视你",5230599789},{"经典舞1",507771019},{"经典舞2",507776043},
+		{"经典舞3",507777268},{"小碎步",507777826},{"队列舞",4049037604},{"快步摇摆",4349242221},
+		{"骷髅舞",15122972413},{"机械舞",99649534578309},{"老派摇摆",17748314784},{"棺材出场",126771729094882},
+		{"敬礼",3333474484},{"比个赞",4841397952}
+	}
+	for _,e in ipairs(list) do
+		bt(pgAn,e[1],function() wxPlayEmote(e[1],e[2]) end)
+	end
+	wxDesc(pgAn,"点一下播放，别人也看得到；换别的动作会直接切过去。")
+end)
 end
 local _wxok,_wxerr=xpcall(_main,function(e) return tostring(e).."\n"..debug.traceback("",2) end)
 if not _wxok then
@@ -7112,46 +7154,4 @@ end)()
 -- [boot-clean] 新启动动画自带清理（出错/跳过/点访问都会 kill 并恢复面板），
 -- 不再 3 秒强拆 LLLBoot——否则会在标题画面等待点击时把动画拆掉、面板也恢复不了。
 
---===== 动画（动作表情）页 =====
-wxAnimTrack=nil
-function wxStopAnim()
-	if wxAnimTrack then pcall(function() wxAnimTrack:Stop() end) end
-	wxAnimTrack=nil
-end
-function wxPlayEmote(name,id)
-	local ch=LP.Character
-	local hum=ch and ch:FindFirstChildOfClass("Humanoid")
-	if not hum then if wxToast then wxToast("还没有角色") end return end
-	wxStopAnim()
-	local animator=hum:FindFirstChildOfClass("Animator")
-	if not animator then animator=Instance.new("Animator") animator.Parent=hum end
-	local a=Instance.new("Animation")
-	a.AnimationId="rbxassetid://"..tostring(id)
-	local ok,tr=pcall(function() return animator:LoadAnimation(a) end)
-	if ok and tr then
-		tr.Looped=false
-		tr:Play()
-		wxAnimTrack=tr
-	else
-		if wxToast then wxToast("这个动作播不了") end
-	end
-end
-pcall(function()
-	hd(pgAn,"动作表情")
-	bt(pgAn,"停止当前动作",function() wxStopAnim() end)
-	local list={
-		{"挥手",507770239},{"指向",507770453},{"大笑",507770818},{"欢呼",507770677},
-		{"鼓掌",5915693819},{"转圈",3334968680},{"蹦跳挥手",4940564896},{"可爱舞",15517864808},
-		{"节日舞",15679621440},{"甩手舞",10714340543},{"老派甩手",5917459365},{"害羞",3337978742},
-		{"冷笑屈膝",4555816777},{"摆烂",3338010159},{"耸肩",3334392772},{"装睡",4686925579},
-		{"摇头",4841401869},{"无视你",5230599789},{"经典舞1",507771019},{"经典舞2",507776043},
-		{"经典舞3",507777268},{"小碎步",507777826},{"队列舞",4049037604},{"快步摇摆",4349242221},
-		{"骷髅舞",15122972413},{"机械舞",99649534578309},{"老派摇摆",17748314784},{"棺材出场",126771729094882},
-		{"敬礼",3333474484},{"比个赞",4841397952}
-	}
-	for _,e in ipairs(list) do
-		bt(pgAn,e[1],function() wxPlayEmote(e[1],e[2]) end)
-	end
-	wxDesc(pgAn,"点一下播放，别人也看得到；换别的动作会直接切过去。")
-end)
 pcall(function() if wxThemeApply then wxThemeApply() end end)
