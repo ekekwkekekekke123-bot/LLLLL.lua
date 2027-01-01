@@ -595,28 +595,32 @@ local function setP(d,ch,on,col,alp)
 	end
 	if not ch then return end
 	local root=ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Torso") or ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Head")
-	d.ad=wxAdBox(d.ad,root,col,alp)
-	if not d.hl or not d.hl.Parent then
-		-- Highlight 名额实时统计(不再用计数器，角色重生不会漏算)
+	local starved=(WXHLQ or 0)>=27
+	if (not d.hl or not d.hl.Parent) and not starved then
+		-- 自己的玩家高亮最多 12 个，且全场总占用到 27 就不再抢名额
 		local live=0
 		for _,dd2 in pairs(DD) do if dd2.hl and dd2.hl.Parent then live=live+1 end end
-		if live>=12 then return end
-		local h=Instance.new("Highlight")
-		h.Name="wxhl"
-		h.Adornee=ch
-		h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
-		h.FillTransparency=0.6
-		h.Parent=ch
-		d.hl=h
+		if live<12 then
+			local h=Instance.new("Highlight")
+			h.Name="wxhl"
+			h.Adornee=ch
+			h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+			h.FillTransparency=0.6
+			h.Parent=ch
+			d.hl=h
+		end
 	end
-	d.hl.Enabled=true
-	d.hl.FillColor=col
-	d.hl.OutlineColor=col
-	do
+	if d.hl then
+		d.hl.Enabled=true
+		d.hl.FillColor=col
+		d.hl.OutlineColor=col
 		local a=math.clamp(tonumber(alp) or 1,0,1)
 		d.hl.FillTransparency=1-a*0.4
 		d.hl.OutlineTransparency=1-a
 	end
+	if starved or not d.hl then
+		d.ad=wxAdBox(d.ad,root,col,alp)
+	elseif d.ad then d.ad.Visible=false end
 end         
 local function drawP(p,cam,vp)
 	local ch=p.Character if not ch then return end
@@ -743,7 +747,18 @@ local function esp()
 	end
 	WXESPACT=true
 		for _,dd in pairs(DD) do if dd.e then for i=1,12 do dd.e[i].Visible=false end end end
-for _,p in ipairs(P:GetPlayers()) do if p~=LP then drawP(p,cam,vp) end end
+(function()
+		local lst={}
+		for _,pp in ipairs(P:GetPlayers()) do
+			if pp~=LP then
+				local chh=pp.Character
+				local r2=chh and (chh:FindFirstChild("HumanoidRootPart") or chh:FindFirstChild("Head"))
+				lst[#lst+1]={pp, r2 and (cam.CFrame.Position-r2.Position).Magnitude or 1e9}
+			end
+		end
+		table.sort(lst,function(a,b) return a[2]<b[2] end)
+		for i=1,#lst do drawP(lst[i][1],cam,vp) end
+	end)()
 	for p,d in pairs(DD) do
 		local ch=p.Character
 		if not p.Parent or not ch or ch~=d.ch then drop(p) end
@@ -812,6 +827,39 @@ function wxAdOff(a)
 	if a then pcall(function() a:Destroy() end) end
 	return nil
 end
+WXHLQ=0 WXHLQT=false
+function wxHLCount()
+	local n=0
+	local ok,ch=pcall(function() return workspace:GetChildren() end)
+	if ok and ch then
+		for _,c in ipairs(ch) do
+			if c:IsA("Highlight") then
+				if c.Enabled then n=n+1 end
+			elseif c:IsA("Model") or c:IsA("Folder") then
+				local ok2,d2=pcall(function() return c:GetChildren() end)
+				if ok2 and d2 then
+					for _,d in ipairs(d2) do if d:IsA("Highlight") and d.Enabled then n=n+1 end end
+				end
+			end
+		end
+	end
+	local cam=workspace.CurrentCamera
+	if cam then for _,d in ipairs(cam:GetChildren()) do if d:IsA("Highlight") and d.Enabled then n=n+1 end end end
+	return n
+end
+task.spawn(function()
+	while true do
+		task.wait(0.4)
+		local ok,n=pcall(wxHLCount)
+		if ok then
+			WXHLQ=n
+			if n>=27 and not WXHLQT then
+				WXHLQT=true
+				if wxToast then pcall(wxToast,"Highlight 名额被占用 "..n.."/31，已自动切穿墙方框",3) end
+			elseif n<24 then WXHLQT=false end
+		end
+	end
+end)
 local function pick(cam,cx,cy)
 	local best,bv=nil,nil
 	local hunt=(S.NameHunt and #NL>0)
@@ -1059,7 +1107,7 @@ local function npcMk(m)
 	ND[m]=d
 end
 local function npcTick(cam,vp)
-				if not S.NpcOn then local ks={} for m in pairs(ND) do ks[#ks+1]=m end for _,m in ipairs(ks) do npcDrop(m) end return end
+				if not (S.NpcOn or S.NpcHl) then local ks={} for m in pairs(ND) do ks[#ks+1]=m end for _,m in ipairs(ks) do npcDrop(m) end return end
 		local seen={}
 		local cand={}
 		for _,c1 in ipairs(workspace:GetChildren()) do
@@ -4687,9 +4735,9 @@ RS.RenderStepped:Connect(function()
 			end
 		end
 if S.NpcHl then
-			for _,m in ipairs(wxNpcCandidates()) do
-				if m.Parent and not P:GetPlayerFromCharacter(m) then
-					local p=m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChild("Head")
+			for m in pairs(ND) do
+				if m.Parent then
+					local p=m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
 					if p then
 						local dd=(p.Position-hrp.Position).Magnitude
 						if dd<=250 then list[#list+1]={m,dd,m.Name,1} end
@@ -4712,9 +4760,8 @@ if S.NpcHl then
 			h.OutlineColor=(it[4]==1) and Color3.fromRGB(0,255,180) or Color3.fromRGB(255,225,130)
 			h.Enabled=true
 		end
-		for i=n+1,30 do
-			local h=HLP[i]
-			if h then h.Enabled=false h.Adornee=nil end
+		for i,h in pairs(HLP) do
+			if i>n then if h then pcall(function() h:Destroy() end) end HLP[i]=nil end
 		end
 		local used={}
 		for i=1,n do
@@ -4723,8 +4770,10 @@ if S.NpcHl then
 				local mm=it[1]
 				local rt2=mm:FindFirstChild("HumanoidRootPart") or mm.PrimaryPart or mm:FindFirstChild("Head")
 				if rt2 then
-					WXNAD[mm]=wxAdBox(WXNAD[mm],rt2,Color3.fromRGB(0,255,180),1)
 					used[mm]=true
+					if (WXHLQ or 0)>=27 then
+						WXNAD[mm]=wxAdBox(WXNAD[mm],rt2,Color3.fromRGB(0,255,180),1)
+					elseif WXNAD[mm] then WXNAD[mm].Visible=false end
 				end
 			end
 		end
