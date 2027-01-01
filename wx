@@ -565,7 +565,7 @@ local LG=B("ScreenGui",{Name="wx_ESP_"..tostring(math.random(100000,999999)),Res
 local DD={} local Q={}
 local function gc(c) if c.Rain then return Color3.fromHSV(hue,1,1) end return c.Col end
 WXHLN=0
-local function drop(p) local d=DD[p] if not d then return end for _,o in ipairs(d.o) do pcall(function() o:Destroy() end) end if d.hl then pcall(function() d.hl:Destroy() end) d.hl=nil WXHLN=math.max(0,(WXHLN or 0)-1) end if d.ad then pcall(function() d.ad:Destroy() end) d.ad=nil end DD[p]=nil end
+local function drop(p) local d=DD[p] if not d then return end for _,o in ipairs(d.o) do pcall(function() o:Destroy() end) end if d.hl then pcall(function() d.hl:Destroy() end) d.hl=nil WXHLN=math.max(0,(WXHLN or 0)-1) end DD[p]=nil end
 local function mk(p)
 	local ch=p.Character if not ch then return end
 	local hd=ch:FindFirstChild("Head") local rt=ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Torso")
@@ -589,38 +589,28 @@ local function mk(p)
 end
 local function setP(d,ch,on,col,alp)   
 	if not on then
-		if d.hl then pcall(function() d.hl:Destroy() end) d.hl=nil end
-		if d.ad then pcall(function() d.ad:Destroy() end) d.ad=nil end
+		if d.hl then pcall(function() d.hl:Destroy() end) d.hl=nil WXHLN=math.max(0,(WXHLN or 0)-1) end
 		return
 	end
 	if not ch then return end
-	local root=ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Torso") or ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Head")
-	local starved=(WXHLQ or 0)>=27
-	if (not d.hl or not d.hl.Parent) and not starved then
-		-- 自己的玩家高亮最多 12 个，且全场总占用到 27 就不再抢名额
-		local live=0
-		for _,dd2 in pairs(DD) do if dd2.hl and dd2.hl.Parent then live=live+1 end end
-		if live<12 then
-			local h=Instance.new("Highlight")
-			h.Name="wxhl"
-			h.Adornee=ch
-			h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
-			h.FillTransparency=0.6
-			h.Parent=ch
-			d.hl=h
-		end
+	if not d.hl or not d.hl.Parent then
+		local h=Instance.new("Highlight")
+		WXHLN=(WXHLN or 0)+1
+		h.Name="wxhl"
+		h.Adornee=ch
+		h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
+		h.FillTransparency=0.6
+		h.Parent=ch
+		d.hl=h
 	end
-	if d.hl then
-		d.hl.Enabled=true
-		d.hl.FillColor=col
-		d.hl.OutlineColor=col
+	d.hl.Enabled=true
+	d.hl.FillColor=col
+	d.hl.OutlineColor=col
+	do
 		local a=math.clamp(tonumber(alp) or 1,0,1)
 		d.hl.FillTransparency=1-a*0.4
 		d.hl.OutlineTransparency=1-a
 	end
-	if starved or not d.hl then
-		d.ad=wxAdBox(d.ad,root,col,alp)
-	elseif d.ad then d.ad.Visible=false end
 end         
 local function drawP(p,cam,vp)
 	local ch=p.Character if not ch then return end
@@ -632,7 +622,7 @@ local function drawP(p,cam,vp)
 			d.n.Visible=false d.h.Visible=false d.d.Visible=false
 			d.b.Visible=false d.a.Visible=false d.t.Visible=false
 			if d.e then for i=1,12 do d.e[i].Visible=false end end
-			if d.hl then d.hl.Enabled=false end if d.ad then d.ad.Visible=false end
+			if d.hl then d.hl.Enabled=false end
 		end
 		return
 	end
@@ -644,7 +634,7 @@ local function drawP(p,cam,vp)
 	end
 	local dist=(cam.CFrame.Position-rt.Position).Magnitude
 	if dist>S.ESMax then
-		d.n.Visible=false d.h.Visible=false d.d.Visible=false d.b.Visible=false d.a.Visible=false d.t.Visible=false if d.hl then d.hl.Enabled=false end if d.ad then d.ad.Visible=false end
+		d.n.Visible=false d.h.Visible=false d.d.Visible=false d.b.Visible=false d.a.Visible=false d.t.Visible=false if d.hl then d.hl.Enabled=false end
 		return
 	end
 	d.n.Visible=ES.Nm.On d.n.TextColor3=gc(ES.Nm)
@@ -741,24 +731,13 @@ local function esp()
 		for _,dd in pairs(DD) do
 			dd.n.Visible=false dd.h.Visible=false dd.d.Visible=false dd.b.Visible=false dd.a.Visible=false dd.t.Visible=false
 			if dd.e then for i=1,12 do dd.e[i].Visible=false end end
-			if dd.hl then dd.hl.Enabled=false end if dd.ad then dd.ad.Visible=false end
+			if dd.hl then dd.hl.Enabled=false end
 		end
 		return
 	end
 	WXESPACT=true
 		for _,dd in pairs(DD) do if dd.e then for i=1,12 do dd.e[i].Visible=false end end end
-(function()
-		local lst={}
-		for _,pp in ipairs(P:GetPlayers()) do
-			if pp~=LP then
-				local chh=pp.Character
-				local r2=chh and (chh:FindFirstChild("HumanoidRootPart") or chh:FindFirstChild("Head"))
-				lst[#lst+1]={pp, r2 and (cam.CFrame.Position-r2.Position).Magnitude or 1e9}
-			end
-		end
-		table.sort(lst,function(a,b) return a[2]<b[2] end)
-		for i=1,#lst do drawP(lst[i][1],cam,vp) end
-	end)()
+for _,p in ipairs(P:GetPlayers()) do if p~=LP then drawP(p,cam,vp) end end
 	for p,d in pairs(DD) do
 		local ch=p.Character
 		if not p.Parent or not ch or ch~=d.ch then drop(p) end
@@ -801,65 +780,6 @@ function wxNpcCandidates()
 	end
 	return out
 end
---===== 穿墙高亮兜底：Highlight 全场只有 31 个名额(被别人的 Highlight 占满就整片不显示)，
---===== 这里改用 BoxHandleAdornment(AlwaysOnTop)：名额不限、永远画在最上面 =====
-WXAD={}
-WXNAD={}
-function wxAdBox(a,root,col,alp)
-	if not root or not root.Parent then return a end
-	local cam=workspace.CurrentCamera
-	if not cam then return a end
-	if not a or not a.Parent then
-		a=Instance.new("BoxHandleAdornment")
-		a.Name="wxAd"
-		a.AlwaysOnTop=true
-		a.ZIndex=5
-		a.Parent=cam
-	end
-	a.Adornee=root
-	a.Size=Vector3.new(4.6,5.8,4.6)
-	a.Color=col
-	a.Transparency=1-math.clamp(tonumber(alp) or 1,0,1)*0.5
-	a.Visible=true
-	return a
-end
-function wxAdOff(a)
-	if a then pcall(function() a:Destroy() end) end
-	return nil
-end
-WXHLQ=0 WXHLQT=false
-function wxHLCount()
-	local n=0
-	local ok,ch=pcall(function() return workspace:GetChildren() end)
-	if ok and ch then
-		for _,c in ipairs(ch) do
-			if c:IsA("Highlight") then
-				if c.Enabled then n=n+1 end
-			elseif c:IsA("Model") or c:IsA("Folder") then
-				local ok2,d2=pcall(function() return c:GetChildren() end)
-				if ok2 and d2 then
-					for _,d in ipairs(d2) do if d:IsA("Highlight") and d.Enabled then n=n+1 end end
-				end
-			end
-		end
-	end
-	local cam=workspace.CurrentCamera
-	if cam then for _,d in ipairs(cam:GetChildren()) do if d:IsA("Highlight") and d.Enabled then n=n+1 end end end
-	return n
-end
-task.spawn(function()
-	while true do
-		task.wait(0.4)
-		local ok,n=pcall(wxHLCount)
-		if ok then
-			WXHLQ=n
-			if n>=27 and not WXHLQT then
-				WXHLQT=true
-				if wxToast then pcall(wxToast,"Highlight 名额被占用 "..n.."/31，已自动切穿墙方框",3) end
-			elseif n<24 then WXHLQT=false end
-		end
-	end
-end)
 local function pick(cam,cx,cy)
 	local best,bv=nil,nil
 	local hunt=(S.NameHunt and #NL>0)
@@ -4749,7 +4669,6 @@ if S.NpcHl then
 	end
 		if #list==0 then
 		if next(HLP) then freeHL() end
-		for k,a in pairs(WXNAD) do pcall(function() a:Destroy() end) WXNAD[k]=nil end
 	else
 		-- 全场 Highlight 最多 31 个：这里最多占 16 个，其余名额留给玩家透视高亮
 		local n=math.min(#list,8)
@@ -4760,25 +4679,9 @@ if S.NpcHl then
 			h.OutlineColor=(it[4]==1) and Color3.fromRGB(0,255,180) or Color3.fromRGB(255,225,130)
 			h.Enabled=true
 		end
-		for i,h in pairs(HLP) do
-			if i>n then if h then pcall(function() h:Destroy() end) end HLP[i]=nil end
-		end
-		local used={}
-		for i=1,n do
-			local it=list[i]
-			if it[4]==1 then
-				local mm=it[1]
-				local rt2=mm:FindFirstChild("HumanoidRootPart") or mm.PrimaryPart or mm:FindFirstChild("Head")
-				if rt2 then
-					used[mm]=true
-					if (WXHLQ or 0)>=27 then
-						WXNAD[mm]=wxAdBox(WXNAD[mm],rt2,Color3.fromRGB(0,255,180),1)
-					elseif WXNAD[mm] then WXNAD[mm].Visible=false end
-				end
-			end
-		end
-		for k,a in pairs(WXNAD) do
-			if not used[k] then pcall(function() a:Destroy() end) WXNAD[k]=nil end
+		for i=n+1,30 do
+			local h=HLP[i]
+			if h then h.Enabled=false h.Adornee=nil end
 		end
 	end
 	if #list==0 then
