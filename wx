@@ -565,7 +565,7 @@ local LG=B("ScreenGui",{Name="wx_ESP_"..tostring(math.random(100000,999999)),Res
 local DD={} local Q={}
 local function gc(c) if c.Rain then return Color3.fromHSV(hue,1,1) end return c.Col end
 WXHLN=0
-local function drop(p) local d=DD[p] if not d then return end for _,o in ipairs(d.o) do pcall(function() o:Destroy() end) end if d.hl then pcall(function() d.hl:Destroy() end) d.hl=nil WXHLN=math.max(0,(WXHLN or 0)-1) end DD[p]=nil end
+local function drop(p) local d=DD[p] if not d then return end for _,o in ipairs(d.o) do pcall(function() o:Destroy() end) end if d.hl then pcall(function() d.hl:Destroy() end) d.hl=nil WXHLN=math.max(0,(WXHLN or 0)-1) end if d.ad then pcall(function() d.ad:Destroy() end) d.ad=nil end DD[p]=nil end
 local function mk(p)
 	local ch=p.Character if not ch then return end
 	local hd=ch:FindFirstChild("Head") local rt=ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Torso")
@@ -589,15 +589,19 @@ local function mk(p)
 end
 local function setP(d,ch,on,col,alp)   
 	if not on then
-		if d.hl then pcall(function() d.hl:Destroy() end) d.hl=nil WXHLN=math.max(0,(WXHLN or 0)-1) end
+		if d.hl then pcall(function() d.hl:Destroy() end) d.hl=nil end
+		if d.ad then pcall(function() d.ad:Destroy() end) d.ad=nil end
 		return
 	end
 	if not ch then return end
+	local root=ch:FindFirstChild("HumanoidRootPart") or ch:FindFirstChild("Torso") or ch:FindFirstChild("UpperTorso") or ch:FindFirstChild("Head")
+	d.ad=wxAdBox(d.ad,root,col,alp)
 	if not d.hl or not d.hl.Parent then
-		-- 全场 Highlight 名额有限(31)：高亮最多占 12 个，剩下的留给 NPC 高亮/命中特效
-		if (WXHLN or 0)>=12 then return end
+		-- Highlight 名额实时统计(不再用计数器，角色重生不会漏算)
+		local live=0
+		for _,dd2 in pairs(DD) do if dd2.hl and dd2.hl.Parent then live=live+1 end end
+		if live>=12 then return end
 		local h=Instance.new("Highlight")
-		WXHLN=(WXHLN or 0)+1
 		h.Name="wxhl"
 		h.Adornee=ch
 		h.DepthMode=Enum.HighlightDepthMode.AlwaysOnTop
@@ -624,7 +628,7 @@ local function drawP(p,cam,vp)
 			d.n.Visible=false d.h.Visible=false d.d.Visible=false
 			d.b.Visible=false d.a.Visible=false d.t.Visible=false
 			if d.e then for i=1,12 do d.e[i].Visible=false end end
-			if d.hl then d.hl.Enabled=false end
+			if d.hl then d.hl.Enabled=false end if d.ad then d.ad.Visible=false end
 		end
 		return
 	end
@@ -636,7 +640,7 @@ local function drawP(p,cam,vp)
 	end
 	local dist=(cam.CFrame.Position-rt.Position).Magnitude
 	if dist>S.ESMax then
-		d.n.Visible=false d.h.Visible=false d.d.Visible=false d.b.Visible=false d.a.Visible=false d.t.Visible=false if d.hl then d.hl.Enabled=false end
+		d.n.Visible=false d.h.Visible=false d.d.Visible=false d.b.Visible=false d.a.Visible=false d.t.Visible=false if d.hl then d.hl.Enabled=false end if d.ad then d.ad.Visible=false end
 		return
 	end
 	d.n.Visible=ES.Nm.On d.n.TextColor3=gc(ES.Nm)
@@ -733,7 +737,7 @@ local function esp()
 		for _,dd in pairs(DD) do
 			dd.n.Visible=false dd.h.Visible=false dd.d.Visible=false dd.b.Visible=false dd.a.Visible=false dd.t.Visible=false
 			if dd.e then for i=1,12 do dd.e[i].Visible=false end end
-			if dd.hl then dd.hl.Enabled=false end
+			if dd.hl then dd.hl.Enabled=false end if dd.ad then dd.ad.Visible=false end
 		end
 		return
 	end
@@ -781,6 +785,32 @@ function wxNpcCandidates()
 		end
 	end
 	return out
+end
+--===== 穿墙高亮兜底：Highlight 全场只有 31 个名额(被别人的 Highlight 占满就整片不显示)，
+--===== 这里改用 BoxHandleAdornment(AlwaysOnTop)：名额不限、永远画在最上面 =====
+WXAD={}
+WXNAD={}
+function wxAdBox(a,root,col,alp)
+	if not root or not root.Parent then return a end
+	local cam=workspace.CurrentCamera
+	if not cam then return a end
+	if not a or not a.Parent then
+		a=Instance.new("BoxHandleAdornment")
+		a.Name="wxAd"
+		a.AlwaysOnTop=true
+		a.ZIndex=5
+		a.Parent=cam
+	end
+	a.Adornee=root
+	a.Size=Vector3.new(4.6,5.8,4.6)
+	a.Color=col
+	a.Transparency=1-math.clamp(tonumber(alp) or 1,0,1)*0.5
+	a.Visible=true
+	return a
+end
+function wxAdOff(a)
+	if a then pcall(function() a:Destroy() end) end
+	return nil
 end
 local function pick(cam,cx,cy)
 	local best,bv=nil,nil
@@ -4657,9 +4687,9 @@ RS.RenderStepped:Connect(function()
 			end
 		end
 if S.NpcHl then
-			for m in pairs(ND) do
-				if m.Parent then
-					local p=m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+			for _,m in ipairs(wxNpcCandidates()) do
+				if m.Parent and not P:GetPlayerFromCharacter(m) then
+					local p=m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChild("Head")
 					if p then
 						local dd=(p.Position-hrp.Position).Magnitude
 						if dd<=250 then list[#list+1]={m,dd,m.Name,1} end
@@ -4671,6 +4701,7 @@ if S.NpcHl then
 	end
 		if #list==0 then
 		if next(HLP) then freeHL() end
+		for k,a in pairs(WXNAD) do pcall(function() a:Destroy() end) WXNAD[k]=nil end
 	else
 		-- 全场 Highlight 最多 31 个：这里最多占 16 个，其余名额留给玩家透视高亮
 		local n=math.min(#list,8)
@@ -4684,6 +4715,21 @@ if S.NpcHl then
 		for i=n+1,30 do
 			local h=HLP[i]
 			if h then h.Enabled=false h.Adornee=nil end
+		end
+		local used={}
+		for i=1,n do
+			local it=list[i]
+			if it[4]==1 then
+				local mm=it[1]
+				local rt2=mm:FindFirstChild("HumanoidRootPart") or mm.PrimaryPart or mm:FindFirstChild("Head")
+				if rt2 then
+					WXNAD[mm]=wxAdBox(WXNAD[mm],rt2,Color3.fromRGB(0,255,180),1)
+					used[mm]=true
+				end
+			end
+		end
+		for k,a in pairs(WXNAD) do
+			if not used[k] then pcall(function() a:Destroy() end) WXNAD[k]=nil end
 		end
 	end
 	if #list==0 then
